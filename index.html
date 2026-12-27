@@ -451,8 +451,8 @@
           <span class="muted mono" style="font-size:10.5px;">Rev 26</span>
         </div>
         <div class="preset-grid">
-          <button data-mode="closed" class="mode-btn">Tam Kapalı</button>
-          <button data-mode="open" class="mode-btn active">Tam Açık</button>
+          <button data-mode="closed" class="mode-btn active">Tam Kapalı</button>
+          <button data-mode="open" class="mode-btn">Tam Açık</button>
           <button data-mode="desk" class="mode-btn">Sadece Masa Açık</button>
           <button data-mode="midi" class="mode-btn">Sadece MIDI Açık</button>
           <button data-mode="lower" class="mode-btn span-2">Alt Kapaklar Açık (5 Kapak)</button>
@@ -466,9 +466,9 @@
       <section class="panel-sec">
         <div class="sec-head">
           <span class="sec-title">Tam Açılış / Kapanış Zaman Çizelgesi</span>
-          <span id="pct-readout" class="mono" style="color:var(--primary);font-weight:650;">100%</span>
+          <span id="pct-readout" class="mono" style="color:var(--primary);font-weight:650;">0%</span>
         </div>
-        <input id="master-slider" type="range" min="0" max="1000" value="1000" />
+        <input id="master-slider" type="range" min="0" max="1000" value="0" />
         <div class="play-row">
           <button id="btn-play" class="btn-primary" style="min-width:96px;">▶ Oynat</button>
           <label>
@@ -496,57 +496,57 @@
         <div class="slider-row">
           <div class="slider-meta">
             <span>Üst Kalkar Tavan (2× menteşe &amp; mıknatıs)</span>
-            <span id="val-roof" class="val">90°</span>
+            <span id="val-roof" class="val">0°</span>
           </div>
-          <input id="sl-roof" type="range" min="0" max="90" value="90" />
+          <input id="sl-roof" type="range" min="0" max="90" value="0" />
         </div>
 
         <div class="slider-row">
           <div class="slider-meta">
             <span>Ana Masa + Çift Piston &amp; Tel</span>
-            <span id="val-desk" class="val">-90°</span>
+            <span id="val-desk" class="val">0°</span>
           </div>
-          <input id="sl-desk" type="range" min="0" max="90" value="90" />
+          <input id="sl-desk" type="range" min="0" max="90" value="0" />
         </div>
 
         <div class="slider-row">
           <div class="slider-meta">
             <span>Orta Stabilit Destek + 3'lü Priz</span>
-            <span id="val-orta" class="val">0° (Açık)</span>
+            <span id="val-orta" class="val">-90° (Katlı)</span>
           </div>
-          <input id="sl-orta" type="range" min="-90" max="0" value="0" />
+          <input id="sl-orta" type="range" min="-90" max="0" value="-90" />
         </div>
 
         <div class="slider-row">
           <div class="slider-meta">
             <span>MIDI Masa + Çift Çelik Tel</span>
-            <span id="val-midi" class="val">-90°</span>
+            <span id="val-midi" class="val">0°</span>
           </div>
-          <input id="sl-midi" type="range" min="0" max="90" value="90" />
+          <input id="sl-midi" type="range" min="0" max="90" value="0" />
         </div>
 
         <div class="slider-row">
           <div class="slider-meta">
             <span>Alt Dolap Kapakları (5 kapak)</span>
-            <span id="val-lower" class="val">55°</span>
+            <span id="val-lower" class="val">0°</span>
           </div>
-          <input id="sl-lower" type="range" min="0" max="55" value="55" />
+          <input id="sl-lower" type="range" min="0" max="55" value="0" />
         </div>
 
         <div class="slider-row">
           <div class="slider-meta">
             <span>Klavye &amp; Fare Konumu</span>
-            <span id="val-gear" class="val">Masa</span>
+            <span id="val-gear" class="val">İçeride</span>
           </div>
-          <input id="sl-gear" type="range" min="0" max="100" value="100" />
+          <input id="sl-gear" type="range" min="0" max="100" value="0" />
         </div>
 
         <div class="slider-row">
           <div class="slider-meta">
             <span>MIDI Klavye (106 cm)</span>
-            <span id="val-midi-kb" class="val">Önde</span>
+            <span id="val-midi-kb" class="val">İçeride</span>
           </div>
-          <input id="sl-midi-kb" type="range" min="0" max="100" value="100" />
+          <input id="sl-midi-kb" type="range" min="0" max="100" value="0" />
         </div>
       </section>
 
@@ -1837,12 +1837,12 @@
     lower:  { label: 'Alt Dolap Kapakları Açık (5×)',    roofDeg: 0,  ortaDeg: -90, deskDeg: 0,  midiDeg: 0,  lowerDeg: 55, gearU: 0, midiU: 0, masterEq: null },
   };
 
-  let masterT = 1.0;
+  let masterT = 0.0;
   let playing = false;
-  let playDir = -1;
+  let playDir = 1;
   let manualMode = false;
-  let activeModeKey = 'open';
-  let state = { roofDeg: 90, ortaDeg: 0, deskDeg: 90, midiDeg: 90, lowerDeg: 55, gearU: 1, midiU: 1 };
+  let activeModeKey = 'closed';
+  let state = { roofDeg: 0, ortaDeg: -90, deskDeg: 0, midiDeg: 0, lowerDeg: 0, gearU: 0, midiU: 0 };
 
   // Waypoint queue for guaranteed sequential preset transitions
   let transQueue = [];
@@ -2411,7 +2411,7 @@
     requestAnimationFrame(frame);
   }
 
-  applyMasterT(1.0);
+  applyMasterT(0.0);
   requestAnimationFrame(frame);
 })();
 </script>
