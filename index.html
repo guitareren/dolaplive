@@ -1,592 +1,71 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bilgisayar Dolabı, Katlanır Masa &amp; MIDI/Yazıcı Tezgâhı — 3D Kinematik (Rev 26)</title>
-  <style>
-    :root {
-      --bg: #0f1318;
-      --surface: #161b22;
-      --surface-2: #1f2630;
-      --surface-glass: rgba(22, 27, 34, 0.88);
-      --border: #2b3441;
-      --text: #eef2f7;
-      --muted: #93a1b3;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --primary-fg: #ffffff;
-      --accent-green: #22c55e;
-      --accent-amber: #f59e0b;
-      --shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    }
-    @media (prefers-color-scheme: light) {
-      :root:not(.dark) {
-        --bg: #e5e9f0;
-        --surface: #ffffff;
-        --surface-2: #f1f5f9;
-        --surface-glass: rgba(255, 255, 255, 0.90);
-        --border: #d4dce6;
-        --text: #0f172a;
-        --muted: #526071;
-        --primary: #2563eb;
-        --primary-hover: #1d4ed8;
-        --primary-fg: #ffffff;
-        --shadow: 0 6px 20px rgba(15, 23, 42, 0.10);
-      }
-    }
-    :root.light {
-      --bg: #e5e9f0;
-      --surface: #ffffff;
-      --surface-2: #f1f5f9;
-      --surface-glass: rgba(255, 255, 255, 0.90);
-      --border: #d4dce6;
-      --text: #0f172a;
-      --muted: #526071;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-fg: #ffffff;
-      --shadow: 0 6px 20px rgba(15, 23, 42, 0.10);
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-sans);
-      -webkit-font-smoothing: antialiased;
-      user-select: none;
-    }
-    body {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-    }
-
-    /* Header */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px 12px;
-      padding: 9px 14px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--primary);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
-      flex-shrink: 0;
-    }
-    .brand-text { min-width: 0; }
-    .brand-title {
-      margin: 0;
-      font-size: 13.5px;
-      font-weight: 650;
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .brand-sub {
-      margin: 1px 0 0;
-      font-size: 11.5px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .toolbar-sep {
-      width: 1px;
-      height: 18px;
-      background: var(--border);
-      margin: 0 2px;
-    }
-
-    /* Buttons */
-    button {
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 500;
-      line-height: 1.2;
-      padding: 5px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
-    }
-    button:hover { opacity: 0.88; border-color: var(--primary); }
-    button:active { transform: translateY(0.5px); }
-    button.btn-primary, button.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--primary-fg);
-    }
-    button.btn-primary:hover, button.active:hover {
-      background: var(--primary-hover);
-      border-color: var(--primary-hover);
-      opacity: 1;
-    }
-    button.btn-link {
-      background: transparent;
-      border: none;
-      padding: 2px 4px;
-      color: var(--primary);
-      font-size: 11px;
-    }
-    button.btn-link:hover { text-decoration: underline; opacity: 1; }
-
-    /* Workspace */
-    .workspace {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .viewport {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-      min-height: 280px;
-    }
-    #gl-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-      touch-action: none;
-    }
-    #gl-canvas:active { cursor: grabbing; }
-
-    /* HUD Overlays */
-    .hud-top {
-      pointer-events: none;
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
-    }
-    .hud-card {
-      padding: 8px 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-glass);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: var(--shadow);
-      font-size: 11.5px;
-      max-width: 100%;
-    }
-    .hud-stage {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
-    }
-    .hud-stage-label { color: var(--muted); }
-    .hud-stage-val { font-weight: 650; color: var(--text); }
-    .hud-metrics {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 12px;
-      margin-top: 5px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .hud-metrics strong { color: var(--text); font-weight: 600; }
-    .hud-hint {
-      pointer-events: none;
-      position: absolute;
-      bottom: 12px;
-      left: 12px;
-      padding: 5px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface-glass);
-      backdrop-filter: blur(6px);
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    /* Sidebar */
-    .sidebar {
-      width: 332px;
-      flex-shrink: 0;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      padding: 13px 14px 18px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 13px;
-      font-size: 12px;
-    }
-    .panel-sec {
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .panel-sec:last-child { border-bottom: none; padding-bottom: 0; }
-    .sec-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .sec-title {
-      font-size: 12px;
-      font-weight: 650;
-      color: var(--text);
-    }
-    .mono { font-family: var(--font-mono); }
-    .muted { color: var(--muted); }
-
-    /* Mode preset grid */
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
-    .preset-grid button.span-2 { grid-column: span 2; }
-    .seq-note {
-      font-size: 10.8px;
-      line-height: 1.4;
-      color: var(--muted);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 8px;
-    }
-
-    /* Sliders */
-    input[type="range"] {
-      width: 100%;
-      margin: 2px 0;
-      accent-color: var(--primary);
-      cursor: pointer;
-    }
-    .slider-row {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .slider-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11.3px;
-      color: var(--muted);
-    }
-    .slider-meta .val {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text);
-      font-weight: 600;
-    }
-    .play-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .play-row label {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11.2px;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    select {
-      font-family: inherit;
-      font-size: 11.2px;
-      padding: 3px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-    }
-
-    /* Cabinet & Legend Grids */
-    .cab-list {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-      font-size: 10.8px;
-    }
-    .cab-chip {
-      padding: 4px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
-      line-height: 1.3;
-    }
-    .cab-chip strong { display: block; color: var(--text); font-weight: 600; }
-
-    .legend-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px 8px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-    .swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 3px;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 960px) {
-      .workspace { flex-direction: column; }
-      .sidebar {
-        width: 100%;
-        height: 44vh;
-        border-left: none;
-        border-top: 1px solid var(--border);
-      }
-      .hud-hint { display: none; }
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Oda &amp; Dolap 3D (Rev 48)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1a1e26; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none;
+  }
+  #gl-canvas {
+    position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; cursor: grab;
+  }
+  #gl-canvas:active { cursor: grabbing; }
+  #dock {
+    position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex; flex-wrap: nowrap; gap: 6px; padding: 6px 8px;
+    max-width: calc(100vw - 12px); overflow-x: auto; scrollbar-width: none;
+    background: rgba(20, 24, 31, 0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    z-index: 10;
+  }
+  #dock::-webkit-scrollbar { display: none; }
+  .tbtn {
+    flex: 0 0 auto; border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08); color: #eef2f7;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.01em;
+    padding: 8px 11px; border-radius: 11px; cursor: pointer; white-space: nowrap;
+    transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.1s;
+  }
+  .tbtn:active { transform: scale(0.96); }
+  .tbtn.active {
+    background: #2563eb; border-color: #60a5fa; color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.45);
+  }
+  .tbtn.reset {
+    background: rgba(239, 68, 68, 0.18); border-color: rgba(248, 113, 113, 0.45); color: #fecaca;
+  }
+  .tbtn.reset:active { background: rgba(239, 68, 68, 0.35); }
+  @media (prefers-color-scheme: light) {
+    html, body { background: #e3e8f0; }
+    #dock { background: rgba(255, 255, 255, 0.84); border-color: rgba(15, 23, 42, 0.12); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14); }
+    .tbtn { background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.12); color: #1e293b; }
+    .tbtn.active { background: #2563eb; border-color: #1d4ed8; color: #ffffff; }
+    .tbtn.reset { background: rgba(220, 38, 38, 0.1); border-color: rgba(220, 38, 38, 0.35); color: #b91c1c; }
+  }
+</style>
 </head>
 <body>
-  <!-- Header -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-dot"></div>
-      <div class="brand-text">
-        <h1 class="brand-title">256,4 × 32,0 × 140,6 cm — 6 Bağımsız Kabin (Rev 26)</h1>
-        <p class="brand-sub">46 Ahşap Panel (12,07 m² · 161,9 kg) · 140 cm (93 cm Açık) Katlanır Masa + Stabilit · +10 cm MIDI &amp; Yazıcı Tezgâhı</p>
-      </div>
-    </div>
-    <div class="toolbar">
-      <button data-cam="iso" class="cam-btn">Ön-Çapraz</button>
-      <button data-cam="rear" class="cam-btn">Arka / Kablo</button>
-      <button data-cam="under" class="cam-btn">Masa Altı / Konsol</button>
-      <button data-cam="midi" class="cam-btn">MIDI Detay</button>
-      <button data-cam="top" class="cam-btn">Üstten</button>
-      <span class="toolbar-sep"></span>
-      <button id="btn-edges" class="active" title="CAD kenar çizgilerini aç/kapat">Kenar</button>
-      <button id="btn-xray" title="Ahşap gövdeyi yarı saydam yap (donanım ve kabloları gör)">X-Ray</button>
-      <button id="btn-equip" class="active" title="Monitör, PC, hoparlör, E-MU 0404, yazıcı, MIDI klavye, priz ve kabloları göster/gizle">Ekipman</button>
-    </div>
-  </header>
-
-  <!-- Main Workspace -->
-  <div class="workspace">
-    <!-- 3D WebGL2 Viewport -->
-    <div class="viewport">
-      <canvas id="gl-canvas"></canvas>
-
-      <!-- Live Telemetry HUD -->
-      <div class="hud-top">
-        <div class="hud-card">
-          <div class="hud-stage">
-            <span class="hud-stage-label">Durum:</span>
-            <span id="stage-label" class="hud-stage-val">Tam Açık (Çalışma &amp; MIDI Modu)</span>
-          </div>
-          <div class="hud-metrics">
-            <span>Tavan: <strong id="hud-roof">90°</strong></span>
-            <span>Masa: <strong id="hud-desk">-90°</strong></span>
-            <span>Stabilit: <strong id="hud-orta">0°</strong></span>
-            <span>MIDI: <strong id="hud-midi">-90°</strong></span>
-            <span>Alt: <strong id="hud-lower">55°</strong></span>
-            <span>Ana Piston: <strong id="hud-piston">434 mm</strong></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Navigation Help -->
-      <div class="hud-hint">
-        Sol tık: Döndür · Sağ tık / Shift+Sürükle: Kaydır · Tekerlek: Yakınlaştır
-      </div>
-    </div>
-
-    <!-- Right Control Sidebar -->
-    <aside class="sidebar">
-      <!-- 1. Ready Mode Presets -->
-      <section class="panel-sec">
-        <div class="sec-head">
-          <span class="sec-title">Hazır Kullanım Modları</span>
-          <span class="muted mono" style="font-size:10.5px;">Rev 26</span>
-        </div>
-        <div class="preset-grid">
-          <button data-mode="closed" class="mode-btn active">Tam Kapalı</button>
-          <button data-mode="open" class="mode-btn">Tam Açık</button>
-          <button data-mode="desk" class="mode-btn">Sadece Masa Açık</button>
-          <button data-mode="midi" class="mode-btn">Sadece MIDI Açık</button>
-          <button data-mode="lower" class="mode-btn span-2">Alt Kapaklar Açık (5 Kapak)</button>
-        </div>
-        <div class="seq-note">
-          Otomatik sıralı kinematik: Ana masa inmeden önce üst tavan (2× mıknatıs) ve <strong>Orta Stabilit Destek (+ alt 3'lü priz)</strong> kalkar; kapanırken masa kalktıktan sonra destek iner. MIDI kapağı açılınca 106 cm klavye öne kayar.
-        </div>
-      </section>
-
-      <!-- 2. Master Timeline Animation -->
-      <section class="panel-sec">
-        <div class="sec-head">
-          <span class="sec-title">Tam Açılış / Kapanış Zaman Çizelgesi</span>
-          <span id="pct-readout" class="mono" style="color:var(--primary);font-weight:650;">0%</span>
-        </div>
-        <input id="master-slider" type="range" min="0" max="1000" value="0" />
-        <div class="play-row">
-          <button id="btn-play" class="btn-primary" style="min-width:96px;">▶ Oynat</button>
-          <label>
-            <input id="chk-loop" type="checkbox" checked />
-            Döngü
-          </label>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <span class="muted" style="font-size:11px;">Hız:</span>
-            <select id="sel-speed">
-              <option value="0.5">0.5×</option>
-              <option value="1" selected>1×</option>
-              <option value="1.8">1.8×</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. Individual Mechanism Controls -->
-      <section class="panel-sec">
-        <div class="sec-head">
-          <span class="sec-title">Bireysel Mekanizma Sürgüleri</span>
-          <button id="btn-sync" class="btn-link">Zaman Çizelgesine Dön</button>
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-meta">
-            <span>Üst Kalkar Tavan (2× menteşe &amp; mıknatıs)</span>
-            <span id="val-roof" class="val">0°</span>
-          </div>
-          <input id="sl-roof" type="range" min="0" max="90" value="0" />
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-meta">
-            <span>Ana Masa + Çift Piston &amp; Tel</span>
-            <span id="val-desk" class="val">0°</span>
-          </div>
-          <input id="sl-desk" type="range" min="0" max="90" value="0" />
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-meta">
-            <span>Orta Stabilit Destek + 3'lü Priz</span>
-            <span id="val-orta" class="val">-90° (Katlı)</span>
-          </div>
-          <input id="sl-orta" type="range" min="-90" max="0" value="-90" />
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-meta">
-            <span>MIDI Masa + Çift Çelik Tel</span>
-            <span id="val-midi" class="val">0°</span>
-          </div>
-          <input id="sl-midi" type="range" min="0" max="90" value="0" />
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-meta">
-            <span>Alt Dolap Kapakları (5 kapak)</span>
-            <span id="val-lower" class="val">0°</span>
-          </div>
-          <input id="sl-lower" type="range" min="0" max="55" value="0" />
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-meta">
-            <span>Klavye &amp; Fare Konumu</span>
-            <span id="val-gear" class="val">İçeride</span>
-          </div>
-          <input id="sl-gear" type="range" min="0" max="100" value="0" />
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-meta">
-            <span>MIDI Klavye (106 cm)</span>
-            <span id="val-midi-kb" class="val">İçeride</span>
-          </div>
-          <input id="sl-midi-kb" type="range" min="0" max="100" value="0" />
-        </div>
-      </section>
-
-      <!-- 4. 6 Modular Cabinets Summary -->
-      <section class="panel-sec">
-        <span class="sec-title">6 Bağımsız Modüler Kabin (46 Panel · 12,07 m² · 161,9 kg)</span>
-        <div class="cab-list">
-          <div class="cab-chip"><strong>1. Sağ Alt</strong>X=0..376 · 8 panel</div>
-          <div class="cab-chip"><strong>2. Orta PC</strong>X=376..1032 · 6 panel</div>
-          <div class="cab-chip"><strong>3. Sol Geniş</strong>X=1032..1798 · 9 panel</div>
-          <div class="cab-chip"><strong>4. Sol Geniş 2</strong>X=1798..2564 · 8 panel</div>
-          <div class="cab-chip"><strong>5. Üst Kat</strong>X=0..1400 · 8 panel</div>
-          <div class="cab-chip"><strong>6. MIDI/Tezgâh</strong>X=1400..2556 · 7 panel</div>
-        </div>
-      </section>
-
-      <!-- 5. Material & Hardware Legend -->
-      <section class="panel-sec">
-        <span class="sec-title">Malzeme &amp; Donanım Paleti</span>
-        <div class="legend-grid">
-          <div class="legend-item"><span class="swatch" style="background:#f3f3ef"></span>Beyaz MDF (18 mm)</div>
-          <div class="legend-item"><span class="swatch" style="background:#1c2026"></span>Siyah Ekipman / 20 Ayak</div>
-          <div class="legend-item"><span class="swatch" style="background:#c2c8d1"></span>2 Piston / Stabilit / Kulp</div>
-          <div class="legend-item"><span class="swatch" style="background:#858d99"></span>19 Menteşe / 4 Mıknatıs</div>
-          <div class="legend-item"><span class="swatch" style="background:#555e6a"></span>4× Ø3 mm Çelik Tel</div>
-          <div class="legend-item"><span class="swatch" style="background:#dc2626"></span>4 Priz / 9 Kablo / 2 Fiş</div>
-        </div>
-      </section>
-    </aside>
-  </div>
-
+<canvas id="gl-canvas"></canvas>
+<div id="dock" role="toolbar" aria-label="Dolap Kontrolleri">
+  <button class="tbtn" data-grp="masa">Masa</button>
+  <button class="tbtn" data-grp="midi">MIDI</button>
+  <button class="tbtn" data-grp="lower">Alt Dolap</button>
+  <button class="tbtn" data-grp="karsi">Karşı Dolap</button>
+  <button class="tbtn" data-grp="yatakCek">Yatak Çekmece</button>
+  <button class="tbtn" data-grp="baza">Baza</button>
+  <button class="tbtn reset" id="btn-all-closed">Hepsi Kapalı</button>
+</div>
 <script>
 (() => {
   'use strict';
-
-  // =========================================================================
-  // 1. EXACT VERIFIED FREECAD REV #25 SCENE SPECIFICATION (`scene_spec.json`)
-  // Convention: X=0 viewer RIGHT, X=2564 viewer LEFT, Y=0 back wall, Z=0 floor
-  // =========================================================================
-  const SPEC = {"schema":"bilgisayar_dolabi_rev26","architecture":"6_modular_cabinets_140cm_desk_open_top_midi_printer_counter_inner_shelf","units":"mm","convention":{"x_0":"sag_alt_right","x_376":"sag_alt_orta_pc_seam","x_1032":"orta_pc_sol_genis_seam","x_1400":"ust_kat_kitaplik_seam","x_1798":"sol_genis_sol_genis2_seam","x_2556":"kitaplik_left","x_2564":"sol_genis2_left","y_0":"back_wall","z_0":"floor"},"envelope":{"W_ust":1400.0,"W_kitaplik":1156.0,"W_sag_alt":376.0,"W_orta_pc":656.0,"W_sol_genis":766.0,"W_sol_genis2":766.0,"W_total":2564.0,"T":18.0,"D_carcass":298.0,"D_closed_door":316.0,"D_closed_roof":320.0,"Z_alt_top":750.0,"Z_kitaplik_top":1133.0,"Z_closed":1406.0,"Z_roof_open":1726.0,"Y_desk_open":930.0},"kinematics":{"ust_tavan":{"pivot":[0.0,0.0,1406.0],"axis":[1.0,0.0,0.0],"closed_deg":0.0,"open_deg":90.0,"angle_deg":90.0},"masa_kapak":{"pivot":[0.0,306.5,759.5],"axis":[1.0,0.0,0.0],"closed_deg":0.0,"open_deg":-90.0,"angle_deg":-90.0},"midi_masa_kapak":{"pivot":[0.0,306.5,759.5],"axis":[1.0,0.0,0.0],"closed_deg":0.0,"open_deg":-90.0,"angle_deg":-90.0},"sag_alt_kapak":{"pivot":[3.0,316.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":55.0,"angle_deg":55.0},"sol_genis_kapak_sag":{"pivot":[1034.0,316.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":55.0,"angle_deg":55.0},"sol_genis_kapak_sol":{"pivot":[1796.0,316.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":-55.0,"angle_deg":-55.0},"sol_genis2_kapak_sag":{"pivot":[1800.0,316.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":55.0,"angle_deg":55.0},"sol_genis2_kapak_sol":{"pivot":[2562.0,316.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":-55.0,"angle_deg":-55.0},"orta_destek_raf":{"pivot":[0.0,289.0,723.0],"axis":[1.0,0.0,0.0],"closed_deg":-90.0,"open_deg":0.0,"angle_deg":0.0}},"feet":{"dia":40.0,"height":40.0,"total_count":20,"sag_alt_xy":[[45.0,55.0],[45.0,243.0],[331.0,55.0],[331.0,243.0]],"orta_pc_xy":[[421.0,55.0],[421.0,243.0],[987.0,55.0],[987.0,243.0]],"sol_genis_xy":[[1077.0,55.0],[1077.0,243.0],[1391.0,55.0],[1391.0,243.0],[1753.0,55.0],[1753.0,243.0]],"sol_genis2_xy":[[1843.0,55.0],[1843.0,243.0],[2181.0,55.0],[2181.0,243.0],[2519.0,55.0],[2519.0,243.0]]},"static_wood_boxes":[{"name":"SagAlt_Yan_Sag","group":"Sag_Alt_Kabin","box":[0,18,40,18,280,710],"mat":"oak"},{"name":"SagAlt_Yan_Sol","group":"Sag_Alt_Kabin","box":[358,18,40,18,280,710],"mat":"oak"},{"name":"SagAlt_Alt_Tabla","group":"Sag_Alt_Kabin","box":[18,18,40,340,280,18],"mat":"oak"},{"name":"SagAlt_Ust_Tabla","group":"Sag_Alt_Kabin","box":[18,18,732,340,280,18],"mat":"oak"},{"name":"SagAlt_Raf_1","group":"Sag_Alt_Kabin","box":[18,18,386,340,270,18],"mat":"oak"},{"name":"SagAlt_Raf_2","group":"Sag_Alt_Kabin","box":[18,18,559,340,270,18],"mat":"oak"},{"name":"SagAlt_Arkalik","group":"Sag_Alt_Kabin","box":[3,0,40,370,18,710],"mat":"oak_back"},{"name":"OrtaPC_Yan_Sag","group":"Orta_PC_Kabin","box":[376,18,40,18,280,710],"mat":"oak"},{"name":"OrtaPC_Yan_Sol","group":"Orta_PC_Kabin","box":[1014,18,40,18,280,710],"mat":"oak","hole_x":[60,333,30]},{"name":"OrtaPC_Alt_Tabla","group":"Orta_PC_Kabin","box":[394,18,40,620,280,18],"mat":"oak"},{"name":"OrtaPC_Ust_Tabla","group":"Orta_PC_Kabin","box":[394,18,732,620,280,18],"mat":"oak","cut_z":[925,26,70,50,20],"cut_z_front":[670,258,60,24,10]},{"name":"OrtaPC_Arkalik","group":"Orta_PC_Kabin","box":[379,0,40,650,18,710],"mat":"oak_back","cut_y":[[940,82,60,160,28]]},{"name":"SolGenis_Yan_Sag","group":"Sol_Genis_Kabin","box":[1032,18,40,18,280,710],"mat":"oak","hole_x":[60,333,30]},{"name":"SolGenis_Yan_Sol","group":"Sol_Genis_Kabin","box":[1780,18,40,18,280,710],"mat":"oak"},{"name":"SolGenis_Alt_Tabla","group":"Sol_Genis_Kabin","box":[1050,18,40,730,280,18],"mat":"oak"},{"name":"SolGenis_Ust_Tabla","group":"Sol_Genis_Kabin","box":[1050,18,732,730,280,18],"mat":"oak"},{"name":"SolGenis_Raf_1","group":"Sol_Genis_Kabin","box":[1050,18,386,730,270,18],"mat":"oak"},{"name":"SolGenis_Raf_2","group":"Sol_Genis_Kabin","box":[1050,18,559,730,270,18],"mat":"oak"},{"name":"SolGenis_Arkalik","group":"Sol_Genis_Kabin","box":[1035,0,40,760,18,710],"mat":"oak_back"},{"name":"SolGenis2_Yan_Sag","group":"Sol_Genis_Kabin_2","box":[1798,18,40,18,280,710],"mat":"oak"},{"name":"SolGenis2_Yan_Sol","group":"Sol_Genis_Kabin_2","box":[2546,18,40,18,280,710],"mat":"oak"},{"name":"SolGenis2_Alt_Tabla","group":"Sol_Genis_Kabin_2","box":[1816,18,40,730,280,18],"mat":"oak"},{"name":"SolGenis2_Ust_Tabla","group":"Sol_Genis_Kabin_2","box":[1816,18,732,730,280,18],"mat":"oak"},{"name":"SolGenis2_Raf_1","group":"Sol_Genis_Kabin_2","box":[1816,18,386,730,270,18],"mat":"oak"},{"name":"SolGenis2_Arkalik","group":"Sol_Genis_Kabin_2","box":[1801,0,40,760,18,710],"mat":"oak_back"},{"name":"UstKat_Alt_Tabla","group":"Ust_Kat_Kabin","box":[0,18,750,1400,280,18],"mat":"oak","cut_z":[925,26,70,50,20],"cut_z_front":[670,258,60,24,10]},{"name":"UstKat_Yan_Sag","group":"Ust_Kat_Kabin","box":[0,18,768,18,280,620],"mat":"oak"},{"name":"UstKat_Yan_Sol","group":"Ust_Kat_Kabin","box":[1382,18,768,18,280,620],"mat":"oak"},{"name":"UstKat_Arkalik","group":"Ust_Kat_Kabin","box":[2.5,0,753,1395,18,635],"mat":"oak_back","cut_y":[[500,1315,400,40,12],[600,785,200,45,12]]},{"name":"UstKat_Yan_Raf_Sag","group":"Ust_Kat_Kabin","box":[18.0,18.0,1068.0,200.0,220.0,18.0],"mat":"oak"},{"name":"UstKat_Yan_Raf_Sol","group":"Ust_Kat_Kabin","box":[1182.0,18.0,1068.0,200.0,220.0,18.0],"mat":"oak"},{"name":"Kitaplik_Yan_Sag_Alt","group":"Kitaplik_Kabin","box":[1400,18,750,18,280,365],"mat":"oak"},{"name":"Kitaplik_Yan_Sol_Alt","group":"Kitaplik_Kabin","box":[2538,18,750,18,280,365],"mat":"oak"},{"name":"Kitaplik_Alt_Tabla","group":"Kitaplik_Kabin","box":[1418,18,750,1120,280,18],"mat":"oak"},{"name":"Kitaplik_Ara_Raf","group":"Kitaplik_Kabin","box":[1418,18,883,1120,240,18],"mat":"oak"},{"name":"Kitaplik_Orta_Tabla","group":"Kitaplik_Kabin","box":[1400.5,18,1115,1155,300,18],"mat":"oak"},{"name":"Kitaplik_Arkalik_Alt","group":"Kitaplik_Kabin","box":[1403,0,752,1150,18,380],"mat":"oak_back"}],"moving_wood_closed":[{"name":"SagAlt_Kapak","group":"Sag_Alt_Kabin","kin":"sag_alt_kapak","box":[3,298,37,370,18,710],"mat":"door","pocket":[193,669,140,32,12]},{"name":"SolGenis_Kapak_Sag","group":"Sol_Genis_Kabin","kin":"sol_genis_kapak_sag","box":[1034,298,37,380,18,710],"mat":"door","pocket":[1234,669,140,32,12]},{"name":"SolGenis_Kapak_Sol","group":"Sol_Genis_Kabin","kin":"sol_genis_kapak_sol","box":[1416,298,37,380,18,710],"mat":"door","pocket":[1456,669,140,32,12]},{"name":"SolGenis2_Kapak_Sag","group":"Sol_Genis_Kabin_2","kin":"sol_genis2_kapak_sag","box":[1800,298,37,380,18,710],"mat":"door","pocket":[2000,669,140,32,12]},{"name":"SolGenis2_Kapak_Sol","group":"Sol_Genis_Kabin_2","kin":"sol_genis2_kapak_sol","box":[2182,298,37,380,18,710],"mat":"door","pocket":[2222,669,140,32,12]},{"name":"Ust_Tavan_Tabla","group":"Ust_Kat_Kabin","kin":"ust_tavan","box":[0,0,1388,1400,320.0,18],"mat":"door"},{"name":"Alt_Masa_Kapagi","group":"Ust_Kat_Kabin","kin":"masa_kapak","box":[2.5,298,753.0,1395,18,630.0],"mat":"door","pocket":[620,1312.0,160,32,12]},{"name":"Kitaplik_MIDI_Kapak","group":"Kitaplik_Kabin","kin":"midi_masa_kapak","box":[1403.0,298.0,753.0,1150.0,18.0,360.0],"mat":"door","pocket":[1898.0,1042.0,160.0,32.0,12.0]}],"front_cable_slot":{"x0":670.0,"y0":258.0,"w":60.0,"d":24.0,"r":10.0,"boards":["OrtaPC_Ust_Tabla","UstKat_Alt_Tabla"]},"masa_magnetic_catches":[{"name":"Masa_Miknatis_Tutucu_1","kin":"ust_tavan","closed_box":[327.5,278.0,1374.0,45.0,20.0,14.0]},{"name":"Masa_Miknatis_Tutucu_2","kin":"ust_tavan","closed_box":[1027.5,278.0,1374.0,45.0,20.0,14.0]}],"destek3_priz":{"name":"Ref_Grup_Priz_Destek3","kin":"orta_destek_raf","open_box":[760.0,360.0,687.0,160.0,60.0,45.0],"closed_box":[760.0,253.0,592.0,160.0,45.0,60.0],"face_open":"-z","sockets_x":[791.0,840.0,889.0],"plug":{"name":"Ref_Priz_Destek3_Fis","center_xz":[724.0,652.0],"y_range":[52.0,96.0],"outer_r":18.0},"cord_open":{"radius_mm":3.75,"bend_r":12.0,"color":"cable_white","points":[[928.0,390.0,709.5],[958.0,390.0,709.5],[958.0,210.0,709.5],[958.0,210.0,448.0],[958.0,180.0,448.0],[958.0,180.0,652.0],[724.0,180.0,652.0],[724.0,96.0,652.0]]},"cord_closed":{"radius_mm":3.75,"bend_r":12.0,"color":"cable_white","points":[[928.0,275.5,622.0],[958.0,275.5,622.0],[958.0,210.0,622.0],[958.0,210.0,347.0],[958.0,180.0,347.0],[958.0,180.0,652.0],[724.0,180.0,652.0],[724.0,96.0,652.0]]},"length_open_mm":999.9,"length_closed_mm":999.9},"keyboard_mouse_cables":{"open":{"Ref_Kablo_Klavye":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[710.0,579.5,772.0],[710.0,270.0,772.0],[710.0,270.0,695.0],[710.0,130.0,695.0],[710.0,130.0,560.0],[710.0,30.0,560.0],[710.0,30.0,220.0],[710.0,41.5,220.0]]},"Ref_Kablo_Fare":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[377.5,594.5,772.0],[377.5,270.0,772.0],[690.0,270.0,772.0],[690.0,270.0,695.0],[690.0,130.0,695.0],[690.0,130.0,560.0],[690.0,30.0,560.0],[690.0,30.0,250.0],[690.0,41.5,250.0]]}},"closed":{"Ref_Kablo_Klavye":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[920.0,195.5,772.0],[920.0,270.0,772.0],[710.0,270.0,772.0],[710.0,270.0,695.0],[710.0,130.0,695.0],[710.0,130.0,560.0],[710.0,30.0,560.0],[710.0,30.0,220.0],[710.0,41.5,220.0]]},"Ref_Kablo_Fare":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[462.5,230.5,772.0],[462.5,270.0,772.0],[690.0,270.0,772.0],[690.0,270.0,695.0],[690.0,130.0,695.0],[690.0,130.0,560.0],[690.0,30.0,560.0],[690.0,30.0,250.0],[690.0,41.5,250.0]]}}},"midi_flap":{"name":"Kitaplik_MIDI_Kapak","kin":"midi_masa_kapak","closed_box":[1403.0,298.0,753.0,1150.0,18.0,360.0],"open_box":[1403.0,300.0,750.0,1150.0,360.0,18.0],"compact_hinges_x":[1520.0,1978.0,2436.0],"magnetic_catches":[{"name":"MIDI_Miknatis_Tutucu_1","box":[1577.5,278.0,1101.0,45.0,20.0,14.0]},{"name":"MIDI_Miknatis_Tutucu_2","box":[2333.5,278.0,1101.0,45.0,20.0,14.0]}],"cable_stays":[{"name":"MIDI_Celik_Tel_Sag","side":"right","dia_mm":3.0,"p_wall":[1424.0,282.0,1092.0],"p_door_closed":[1424.0,292.0,1063.0],"p_door_open":[1424.0,610.0,774.0],"length_open_mm":456.85,"angle_deg":44.11,"closed_loop_points":[[1424.0,282.0,1092.0],[1427.0,280.0,1055.0],[1429.5,280.0,990.0],[1431.0,281.0,920.0],[1432.0,282.0,875.0],[1432.0,285.0,855.0],[1432.0,288.0,875.0],[1430.5,290.0,925.0],[1429.0,290.5,990.0],[1427.0,291.5,1038.0],[1424.0,292.0,1063.0]]},{"name":"MIDI_Celik_Tel_Sol","side":"left","dia_mm":3.0,"p_wall":[2532.0,282.0,1092.0],"p_door_closed":[2532.0,292.0,1063.0],"p_door_open":[2532.0,610.0,774.0],"length_open_mm":456.85,"angle_deg":44.11,"closed_loop_points":[[2532.0,282.0,1092.0],[2529.0,280.0,1055.0],[2526.5,280.0,990.0],[2525.0,281.0,920.0],[2524.0,282.0,875.0],[2524.0,285.0,855.0],[2524.0,288.0,875.0],[2525.5,290.0,925.0],[2527.0,290.5,990.0],[2529.0,291.5,1038.0],[2532.0,292.0,1063.0]]}]},"orta_destek":{"shelf_name":"Orta_Destek_Rafi","group":"Orta_PC_Kabin","kin":"orta_destek_raf","open_box":[399.0,300.0,732.0,610.0,300.0,18.0],"closed_box":[399.0,298.0,412.0,610.0,18.0,300.0],"l_adapters":[{"name":"Orta_L_Adaptor_Sag","side":"right","wall_x":394.0,"leg":40.0,"t":4.0,"front_y":268.0,"z_range":[532.0,732.0]},{"name":"Orta_L_Adaptor_Sol","side":"left","wall_x":1014.0,"leg":40.0,"t":4.0,"front_y":268.0,"z_range":[532.0,732.0]}],"stabilit_consoles":[{"name":"Stabilit_Konsol_Sag","model":"Bauhaus_20690733","side":"right","x_range":[399.0,429.0],"y_mount":268.0,"pivot_yz":[289.0,723.0],"reach_l":300.0,"h":200.0,"z_range":[532.0,732.0]},{"name":"Stabilit_Konsol_Sol","model":"Bauhaus_20690733","side":"left","x_range":[979.0,1009.0],"y_mount":268.0,"pivot_yz":[289.0,723.0],"reach_l":300.0,"h":200.0,"z_range":[532.0,732.0]}]},"pistons":[{"name":"Sag_Kapak_Pistonu","side":"right","wall_pin":[28.0,254.0,1160.0],"door_pin_closed":[28.0,288.0,913.0],"door_pin_open":[28.0,460.0,778.0],"barrel_len":210.0,"barrel_r":8.0,"rod_r":4.5,"L_closed":249.33,"L_open":434.0},{"name":"Sol_Kapak_Pistonu","side":"left","wall_pin":[1372.0,254.0,1160.0],"door_pin_closed":[1372.0,288.0,913.0],"door_pin_open":[1372.0,460.0,778.0],"barrel_len":210.0,"barrel_r":8.0,"rod_r":4.5,"L_closed":249.33,"L_open":434.0}],"cable_stays":[{"name":"Sag_Celik_Tel","side":"right","dia_mm":3.0,"p_wall":[24.0,272.0,1288.0],"p_door_closed":[24.0,292.0,1283.0],"p_door_open":[24.0,830.0,774.0],"length_open_mm":758.66,"angle_deg":42.65,"closed_loop_points":[[24.0,272.0,1288.0],[33.0,270.0,1252.0],[46.0,270.0,1185.0],[48.0,272.0,1055.0],[49.0,276.0,942.0],[52.0,281.0,928.0],[55.0,286.0,944.0],[55.0,287.0,1065.0],[46.0,289.0,1190.0],[34.0,291.0,1260.0],[24.0,292.0,1283.0]]},{"name":"Sol_Celik_Tel","side":"left","dia_mm":3.0,"p_wall":[1376.0,272.0,1288.0],"p_door_closed":[1376.0,292.0,1283.0],"p_door_open":[1376.0,830.0,774.0],"length_open_mm":758.66,"angle_deg":42.65,"closed_loop_points":[[1376.0,272.0,1288.0],[1367.0,270.0,1252.0],[1354.0,270.0,1185.0],[1352.0,272.0,1055.0],[1351.0,276.0,942.0],[1348.0,281.0,928.0],[1345.0,286.0,944.0],[1345.0,287.0,1065.0],[1354.0,289.0,1190.0],[1366.0,291.0,1260.0],[1376.0,292.0,1283.0]]}],"hinges":{"total_cup_hinges":16,"total_midi_compact_hinges":3,"roof_x":[95.0,1305.0],"desk_x":[100.0,210.0,1190.0,1300.0],"midi_x":[1520.0,1978.0,2436.0],"alt_door_z":[145.0,645.0],"cup_dia":35.0},"equipment":{"monitor":{"screen":[392.5,130.0,973.0,615.0,25.0,365.0],"neck":[660.0,100.0,786.0,80.0,30.0,400.0],"base":[570.0,88.0,768.0,260.0,160.0,18.0]},"speakers":[{"name":"Hoparlor_Sag","box":[68.0,58.0,1086.0,100.0,170.0,200.0]},{"name":"Hoparlor_Sol","box":[1232.0,58.0,1086.0,100.0,170.0,200.0]}],"keyboard":{"size":[440.0,140.0,25.0],"open_pos":[480.0,580.0,768.0],"stow_pos":[900.0,55.0,768.0]},"mouse":{"size":[65.0,115.0,35.0],"open_pos":[345.0,595.0,768.0],"stow_pos":[430.0,115.0,768.0]},"pc_case":{"box":[410.0,42.0,58.0,525.0,200.0,450.0]},"emu_0404":{"name":"Ref_EMU_0404","box":[1455.0,58.0,901.0,178.0,178.0,51.0],"knob_dia":14.0,"knob_h":8.0},"yazici_g3470":{"name":"Ref_Yazici_G3470","box":[1425.0,12.0,1133.0,416.0,337.0,177.0]},"midi_keyboard":{"size":[1060.0,240.0,85.0],"open_pos":[1448.0,310.0,768.0],"stow_pos":[1448.0,28.0,768.0]},"power_strips":[{"name":"Ref_Grup_Priz","box":[460,18,622,450,45,60],"face":"+y","sockets_x":[500.0,556.0,612.0,668.0,724.0,780.0],"switch":[841,57,641,32,10,22]},{"name":"Ref_Grup_Priz_Sol4","box":[1050,94,303,45,200,60],"face":"+x","sockets_y":[122.0,170.0,218.0,266.0]},{"name":"Ref_Grup_Priz_Ust3","box":[815,18,825,160,45,60],"face":"+y","sockets_x":[846.0,895.0,944.0]}],"plug_ust3":{"center_xz":[780.0,652.0],"y_range":[52.0,96.0],"outer_r":18.0}},"cables":{"Ref_Priz_Kablo":{"radius_mm":4.0,"bend_r":12.0,"color":"cable_power","points":[[918.0,40.5,652.0],[926.0,40.5,652.0],[926.0,25.0,652.0],[970.0,25.0,652.0],[970.0,25.0,162.0],[970.0,-25.0,162.0]]},"Ref_Priz_Sol4_Kablo":{"radius_mm":4.0,"bend_r":12.0,"color":"cable_power","points":[[1072.5,84.0,333.0],[1072.5,60.0,333.0],[996.0,60.0,333.0],[996.0,60.0,118.0],[970.0,60.0,118.0],[970.0,-25.0,118.0]]},"Ref_Priz_Ust3_Kablo":{"radius_mm":3.75,"bend_r":14.0,"color":"cable_power","points":[[983.0,40.5,855.0],[983.0,40.5,708.0],[983.0,118.0,708.0],[983.0,118.0,652.0],[780.0,118.0,652.0],[780.0,96.0,652.0]]},"Ref_Kablo_Monitor":{"radius_mm":3.0,"bend_r":10.0,"color":"cable_mon","points":[[765.0,129.5,1020.0],[765.0,44.0,1020.0],[765.0,44.0,791.0],[957.0,44.0,791.0],[957.0,44.0,330.0],[957.0,115.0,330.0],[935.5,115.0,330.0]]},"Ref_Kablo_Hoparlor_Sol":{"radius_mm":2.25,"bend_r":8.0,"color":"cable_spk","points":[[1282.0,57.5,1110.0],[1282.0,24.0,1110.0],[1166.0,24.0,1110.0],[1166.0,24.0,804.0],[970.0,24.0,804.0],[970.0,44.0,804.0],[970.0,44.0,275.0],[970.0,140.0,275.0],[935.5,140.0,275.0]]},"Ref_Kablo_Hoparlor_Sag":{"radius_mm":2.25,"bend_r":8.0,"color":"cable_spk","points":[[118.0,57.5,1110.0],[118.0,24.0,1110.0],[234.0,24.0,1110.0],[234.0,24.0,778.0],[944.0,24.0,778.0],[944.0,44.0,778.0],[944.0,44.0,235.0],[944.0,165.0,235.0],[935.5,165.0,235.0]]}}};
+  const SPEC = {"schema":"bilgisayar_dolabi_rev48","architecture":"6_modular_cabinets_opposite_wall_bookcase_underbed_330mm_hybrid_timber_frame_2_deep_wheeled_drawers_35deg_baza","show_room_walls":true,"show_room_door":true,"wall_preview_h_mm":1290.0,"baza_kinematics":{"open_deg":35.0,"pivot_mm":[3670.0,2105.0,600.0],"axis":[0.0,1.0,0.0],"scissor_shift_x_mm":-220.0,"scissor_shift_z_mm":5.0,"moving_parts":["Ref_Yatak_Baza_Kapak","Ref_Yatak_Silte","Ref_Yastik_1","Ref_Yastik_2"],"pistons":["Ref_Baza_Piston_1","Ref_Baza_Piston_2"]},"units":"mm","convention":{"x_0":"sag_alt_right","x_346":"sag_alt_orta_pc_seam","x_1062":"orta_pc_sol_genis_seam","x_1400":"ust_kat_kitaplik_seam","x_1798":"sol_genis_sol_genis2_seam","x_2556":"kitaplik_left","x_2564":"sol_genis2_left","y_0":"back_wall","z_0":"floor"},"envelope":{"W_ust":1400.0,"W_kitaplik":1156.0,"W_sag_alt":346.0,"W_orta_pc":716.0,"W_sol_genis":736.0,"W_sol_genis2":766.0,"W_total":2564.0,"T":18.0,"D_carcass":308.0,"D_closed_door":326.0,"D_closed_roof":330.0,"Z_alt_top":750.0,"Z_kitaplik_top":1133.0,"Z_closed":1406.0,"Z_roof_open":1736.0,"Y_desk_open":940.0},"kinematics":{"ust_tavan":{"pivot":[0.0,0.0,1406.0],"axis":[1.0,0.0,0.0],"closed_deg":0.0,"open_deg":90.0,"angle_deg":90.0},"masa_kapak":{"pivot":[0.0,316.5,759.5],"axis":[1.0,0.0,0.0],"closed_deg":0.0,"open_deg":-90.0,"angle_deg":-90.0},"midi_masa_kapak":{"pivot":[0.0,316.5,759.5],"axis":[1.0,0.0,0.0],"closed_deg":0.0,"open_deg":-90.0,"angle_deg":-90.0},"sag_alt_kapak":{"pivot":[3.0,326.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":55.0,"angle_deg":55.0},"sol_genis_kapak_sag":{"pivot":[1064.0,326.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":55.0,"angle_deg":55.0},"sol_genis_kapak_sol":{"pivot":[1796.0,326.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":-55.0,"angle_deg":-55.0},"sol_genis2_kapak_sag":{"pivot":[1800.0,326.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":55.0,"angle_deg":55.0},"sol_genis2_kapak_sol":{"pivot":[2562.0,326.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":-55.0,"angle_deg":-55.0},"orta_destek_raf":{"pivot":[0.0,299.0,723.0],"axis":[1.0,0.0,0.0],"closed_deg":-90.0,"open_deg":0.0,"angle_deg":0.0},"karsi_pencere_kapak_sag":{"pivot":[-276.0,2294.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":-55.0,"angle_deg":-55.0},"karsi_pencere_kapak_sol":{"pivot":[537.0,2294.0,0.0],"axis":[0.0,0.0,1.0],"closed_deg":0.0,"open_deg":55.0,"angle_deg":55.0},"karsi_yatak_cekmece":{"type":"linear","axis":[0.0,-1.0,0.0],"closed_mm":0.0,"open_mm":240.0},"yatak_cekmece_sol":{"type":"linear","axis":[0.0,-1.0,0.0],"closed_mm":0.0,"open_mm":1036.0},"yatak_cekmece_sag":{"type":"linear","axis":[0.0,-1.0,0.0],"closed_mm":0.0,"open_mm":1036.0}},"feet":{"dia":40.0,"height":10.0,"total_count":26,"sag_alt_xy":[[45.0,55.0],[45.0,253.0],[301.0,55.0],[301.0,253.0]],"orta_pc_xy":[[391.0,55.0],[391.0,253.0],[1017.0,55.0],[1017.0,253.0]],"sol_genis_xy":[[1107.0,55.0],[1107.0,253.0],[1391.0,55.0],[1391.0,253.0],[1753.0,55.0],[1753.0,253.0]],"sol_genis2_xy":[[1843.0,55.0],[1843.0,253.0],[2181.0,55.0],[2181.0,253.0],[2519.0,55.0],[2519.0,253.0]],"karsi_unite_xy":[[-225.0,2365.0],[-225.0,2665.0],[532.0,2365.0],[532.0,2665.0],[1144.0,2365.0],[1144.0,2665.0]]},"static_wood_boxes":[{"name":"SagAlt_Yan_Sag","group":"Sag_Alt_Kabin","box":[0.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak"},{"name":"SagAlt_Yan_Sol","group":"Sag_Alt_Kabin","box":[328.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak"},{"name":"SagAlt_Alt_Tabla","group":"Sag_Alt_Kabin","box":[18.0,18.0,10.0,310.0,290.0,18.0],"mat":"oak"},{"name":"SagAlt_Ust_Tabla","group":"Sag_Alt_Kabin","box":[18.0,18.0,732.0,310.0,290.0,18.0],"mat":"oak"},{"name":"SagAlt_Raf_1","group":"Sag_Alt_Kabin","box":[18.0,18.0,371.0,310.0,280.0,18.0],"mat":"oak"},{"name":"SagAlt_Raf_2","group":"Sag_Alt_Kabin","box":[18.0,18.0,551.5,310.0,280.0,18.0],"mat":"oak"},{"name":"SagAlt_Arkalik","group":"Sag_Alt_Kabin","box":[3.0,0,10.0,340.0,18.0,740.0],"mat":"oak_back"},{"name":"OrtaPC_Yan_Sag","group":"Orta_PC_Kabin","box":[346.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak"},{"name":"OrtaPC_Yan_Sol","group":"Orta_PC_Kabin","box":[1044.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak","hole_x":[60.0,318.0,30.0]},{"name":"OrtaPC_Alt_Tabla","group":"Orta_PC_Kabin","box":[364.0,18.0,10.0,680.0,290.0,18.0],"mat":"oak"},{"name":"OrtaPC_Ust_Tabla","group":"Orta_PC_Kabin","box":[364.0,18.0,732.0,680.0,290.0,18.0],"mat":"oak","cut_z":[925.0,26.0,70.0,50.0,20.0],"cut_z_front":[670.0,268.0,60.0,24.0,10.0]},{"name":"OrtaPC_Arkalik","group":"Orta_PC_Kabin","box":[349.0,0,10.0,710.0,18.0,740.0],"mat":"oak_back","cut_y":[[940.0,82.0,60.0,160.0,28.0]]},{"name":"SolGenis_Yan_Sag","group":"Sol_Genis_Kabin","box":[1062.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak","hole_x":[60.0,318.0,30.0]},{"name":"SolGenis_Yan_Sol","group":"Sol_Genis_Kabin","box":[1780.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak"},{"name":"SolGenis_Alt_Tabla","group":"Sol_Genis_Kabin","box":[1080.0,18.0,10.0,700.0,290.0,18.0],"mat":"oak"},{"name":"SolGenis_Ust_Tabla","group":"Sol_Genis_Kabin","box":[1080.0,18.0,732.0,700.0,290.0,18.0],"mat":"oak"},{"name":"SolGenis_Raf_1","group":"Sol_Genis_Kabin","box":[1080.0,18.0,371.0,700.0,280.0,18.0],"mat":"oak"},{"name":"SolGenis_Raf_2","group":"Sol_Genis_Kabin","box":[1080.0,18.0,551.5,700.0,280.0,18.0],"mat":"oak"},{"name":"SolGenis_Arkalik","group":"Sol_Genis_Kabin","box":[1065.0,0,10.0,730.0,18.0,740.0],"mat":"oak_back"},{"name":"SolGenis2_Yan_Sag","group":"Sol_Genis_Kabin_2","box":[1798.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak"},{"name":"SolGenis2_Yan_Sol","group":"Sol_Genis_Kabin_2","box":[2546.0,18.0,10.0,18.0,290.0,740.0],"mat":"oak"},{"name":"SolGenis2_Alt_Tabla","group":"Sol_Genis_Kabin_2","box":[1816.0,18.0,10.0,730.0,290.0,18.0],"mat":"oak"},{"name":"SolGenis2_Ust_Tabla","group":"Sol_Genis_Kabin_2","box":[1816.0,18.0,732.0,730.0,290.0,18.0],"mat":"oak"},{"name":"SolGenis2_Raf_1","group":"Sol_Genis_Kabin_2","box":[1816.0,18.0,371.0,730.0,280.0,18.0],"mat":"oak"},{"name":"SolGenis2_Arkalik","group":"Sol_Genis_Kabin_2","box":[1801.0,0,10.0,760.0,18.0,740.0],"mat":"oak_back"},{"name":"UstKat_Alt_Tabla","group":"Ust_Kat_Kabin","box":[0,18,750,1400,290.0,18],"mat":"oak","cut_z":[925,26,70,50,20],"cut_z_front":[670.0,268.0,60.0,24.0,10.0]},{"name":"UstKat_Yan_Sag","group":"Ust_Kat_Kabin","box":[0,18,768,18,290.0,620],"mat":"oak"},{"name":"UstKat_Yan_Sol","group":"Ust_Kat_Kabin","box":[1382,18,768,18,290.0,620],"mat":"oak"},{"name":"UstKat_Arkalik","group":"Ust_Kat_Kabin","box":[2.5,0,753,1395,18,635],"mat":"oak_back","cut_y":[[500,1315,400,40,12],[600,785,200,45,12]]},{"name":"UstKat_Yan_Raf_Sag","group":"Ust_Kat_Kabin","box":[18.0,18.0,1068.0,200.0,220.0,18.0],"mat":"oak"},{"name":"UstKat_Yan_Raf_Sol","group":"Ust_Kat_Kabin","box":[1182.0,18.0,1068.0,200.0,220.0,18.0],"mat":"oak"},{"name":"Kitaplik_Yan_Sag_Alt","group":"Kitaplik_Kabin","box":[1400,18,750,18,290.0,365],"mat":"oak"},{"name":"Kitaplik_Yan_Sol_Alt","group":"Kitaplik_Kabin","box":[2538,18,750,18,290.0,365],"mat":"oak"},{"name":"Kitaplik_Alt_Tabla","group":"Kitaplik_Kabin","box":[1418,18,750,1120,290.0,18],"mat":"oak"},{"name":"Kitaplik_Ara_Raf","group":"Kitaplik_Kabin","box":[1418,18,883,1120,250.0,18],"mat":"oak"},{"name":"Kitaplik_Orta_Tabla","group":"Kitaplik_Kabin","box":[1400.5,18,1115,1155,310.0,18],"mat":"oak"},{"name":"Kitaplik_Arkalik_Alt","group":"Kitaplik_Kabin","box":[1403,0,752,1150,18,380],"mat":"oak_back"},{"name":"Karsi_Yan_Sag","group":"Karsi_Unite","box":[-280.0,2312.0,10.0,18.0,400.0,710.0],"mat":"oak"},{"name":"Karsi_Orta_Dikme","group":"Karsi_Unite","box":[523.0,2312.0,10.0,18.0,400.0,710.0],"mat":"oak"},{"name":"Karsi_Yatak_Yan_Alt","group":"Karsi_Unite","box":[1181.0,2312.0,10.0,18.0,400.0,380.0],"mat":"oak"},{"name":"Karsi_Yatak_Yan_Ust","group":"Karsi_Unite","box":[1181.0,2432.0,390.0,18.0,280.0,660.0],"mat":"oak"},{"name":"Karsi_Ust_Kitap_Yan_Sag","group":"Karsi_Unite","box":[-280.0,2432.0,720.0,18.0,280.0,1215.0],"mat":"oak"},{"name":"Karsi_Ust_Kitap_Yan_Sol","group":"Karsi_Unite","box":[523.0,2432.0,720.0,18.0,280.0,1215.0],"mat":"oak"},{"name":"Karsi_Pencere_Alt_Tabla","group":"Karsi_Unite","box":[-262.0,2312.0,10.0,785.0,400.0,18.0],"mat":"oak"},{"name":"Karsi_Yatak_Alt_Tabla","group":"Karsi_Unite","box":[541.0,2312.0,10.0,640.0,400.0,18.0],"mat":"oak"},{"name":"Karsi_Yatak_Orta_Tabla","group":"Karsi_Unite","box":[541.0,2312.0,372.0,640.0,400.0,18.0],"mat":"oak"},{"name":"Karsi_Pencere_Raf","group":"Karsi_Unite","box":[-262.0,2312.0,702.0,785.0,400.0,18.0],"mat":"oak"},{"name":"Karsi_Pencere_Ust_Tabla","group":"Karsi_Unite","box":[-262.0,2432.0,1032.0,785.0,280.0,18.0],"mat":"oak"},{"name":"Karsi_Yatak_Kitap_Raf","group":"Karsi_Unite","box":[541.0,2432.0,702.0,640.0,280.0,18.0],"mat":"oak"},{"name":"Karsi_Yatak_Kitap_Ust_Tabla","group":"Karsi_Unite","box":[541.0,2432.0,1032.0,640.0,280.0,18.0],"mat":"oak"},{"name":"Karsi_Ust_Kitap_Raf_1","group":"Karsi_Unite","box":[-262.0,2432.0,1327.0,785.0,280.0,18.0],"mat":"oak"},{"name":"Karsi_Ust_Kitap_Raf_2","group":"Karsi_Unite","box":[-262.0,2432.0,1622.0,785.0,280.0,18.0],"mat":"oak"},{"name":"Karsi_Ust_Kitap_Ust_Tabla","group":"Karsi_Unite","box":[-262.0,2432.0,1917.0,785.0,280.0,18.0],"mat":"oak"},{"name":"Karsi_Ana_Arkalik","group":"Karsi_Unite","box":[-278.0,2712.0,10.0,1475.0,18.0,1040.0],"mat":"oak_back"},{"name":"Karsi_Ust_Kitap_Arkalik","group":"Karsi_Unite","box":[-277.0,2712.0,1050.0,815.0,18.0,885.0],"mat":"oak_back"}],"moving_wood_closed":[{"name":"SagAlt_Kapak","group":"Sag_Alt_Kabin","kin":"sag_alt_kapak","box":[3.0,308.0,12.0,340.0,18.0,735.0],"mat":"door","pocket":[163.0,669.0,140.0,32.0,12.0]},{"name":"SolGenis_Kapak_Sag","group":"Sol_Genis_Kabin","kin":"sol_genis_kapak_sag","box":[1064.0,308.0,12.0,365.0,18.0,735.0],"mat":"door","pocket":[1249.0,669.0,140.0,32.0,12.0]},{"name":"SolGenis_Kapak_Sol","group":"Sol_Genis_Kabin","kin":"sol_genis_kapak_sol","box":[1431.0,308.0,12.0,365.0,18.0,735.0],"mat":"door","pocket":[1471.0,669.0,140.0,32.0,12.0]},{"name":"SolGenis2_Kapak_Sag","group":"Sol_Genis_Kabin_2","kin":"sol_genis2_kapak_sag","box":[1800.0,308.0,12.0,380.0,18.0,735.0],"mat":"door","pocket":[2000.0,669.0,140.0,32.0,12.0]},{"name":"SolGenis2_Kapak_Sol","group":"Sol_Genis_Kabin_2","kin":"sol_genis2_kapak_sol","box":[2182.0,308.0,12.0,380.0,18.0,735.0],"mat":"door","pocket":[2222.0,669.0,140.0,32.0,12.0]},{"name":"Ust_Tavan_Tabla","group":"Ust_Kat_Kabin","kin":"ust_tavan","box":[0,0,1388,1400,330.0,18],"mat":"door"},{"name":"Alt_Masa_Kapagi","group":"Ust_Kat_Kabin","kin":"masa_kapak","box":[2.5,308.0,753.0,1395,18,630.0],"mat":"door","pocket":[620,1312.0,160,32,12]},{"name":"Kitaplik_MIDI_Kapak","group":"Kitaplik_Kabin","kin":"midi_masa_kapak","box":[1403.0,308.0,753.0,1150.0,18.0,360.0],"mat":"door","pocket":[1898.0,1042.0,160.0,32.0,12.0]},{"name":"KarsiPencere_Kapak_Sag","group":"Karsi_Unite","kin":"karsi_pencere_kapak_sag","box":[-276.0,2294.0,12.5,405.0,18.0,705.0],"mat":"door","pocket":[-51.0,639.0,140.0,32.0,12.0],"pocket_face":"-y"},{"name":"KarsiPencere_Kapak_Sol","group":"Karsi_Unite","kin":"karsi_pencere_kapak_sol","box":[132.0,2294.0,12.5,405.0,18.0,705.0],"mat":"door","pocket":[172.0,639.0,140.0,32.0,12.0],"pocket_face":"-y"},{"name":"KarsiYatak_Cekmece_On","group":"Karsi_Unite","kin":"karsi_yatak_cekmece","box":[541.0,2294.0,12.5,655.0,18.0,370.0],"mat":"door","pocket":[798.5,309.0,140.0,32.0,12.0],"pocket_face":"-y"},{"name":"KarsiYatak_Cekmece_Taban","group":"Karsi_Unite","kin":"karsi_yatak_cekmece","box":[553.5,2312.0,40.0,615.0,360.0,18.0],"mat":"oak"},{"name":"KarsiYatak_Cekmece_Yan_Sag","group":"Karsi_Unite","kin":"karsi_yatak_cekmece","box":[553.0,2312.0,58.0,18.0,360.0,280.0],"mat":"oak"},{"name":"KarsiYatak_Cekmece_Yan_Sol","group":"Karsi_Unite","kin":"karsi_yatak_cekmece","box":[1151.0,2312.0,58.0,18.0,360.0,280.0],"mat":"oak"},{"name":"KarsiYatak_Cekmece_Ic_On","group":"Karsi_Unite","kin":"karsi_yatak_cekmece","box":[571.0,2312.0,58.0,580.0,18.0,280.0],"mat":"oak"},{"name":"KarsiYatak_Cekmece_Arka","group":"Karsi_Unite","kin":"karsi_yatak_cekmece","box":[571.0,2654.0,58.0,580.0,18.0,280.0],"mat":"oak"}],"front_cable_slot":{"x0":670.0,"y0":268.0,"w":60.0,"d":24.0,"r":10.0,"boards":["OrtaPC_Ust_Tabla","UstKat_Alt_Tabla"]},"masa_magnetic_catches":[{"name":"Masa_Miknatis_Tutucu_1","kin":"ust_tavan","closed_box":[327.5,288.0,1374.0,45.0,20.0,14.0]},{"name":"Masa_Miknatis_Tutucu_2","kin":"ust_tavan","closed_box":[1027.5,288.0,1374.0,45.0,20.0,14.0]}],"destek3_priz":{"name":"Ref_Grup_Priz_Destek3","kin":"orta_destek_raf","open_box":[760.0,370.0,687.0,160.0,60.0,45.0],"closed_box":[760.0,263.0,592.0,160.0,45.0,60.0],"face_open":"-z","sockets_x":[791.0,840.0,889.0],"plug":{"name":"Ref_Priz_Destek3_Fis","center_xz":[724.0,652.0],"y_range":[52.0,96.0],"outer_r":18.0},"cord_open":{"radius_mm":3.75,"bend_r":12.0,"color":"cable_white","points":[[928.0,400.0,709.5],[958.0,400.0,709.5],[958.0,210.0,709.5],[958.0,210.0,453.0],[958.0,180.0,453.0],[958.0,180.0,652.0],[724.0,180.0,652.0],[724.0,96.0,652.0]]},"cord_closed":{"radius_mm":3.75,"bend_r":12.0,"color":"cable_white","points":[[928.0,285.5,622.0],[958.0,285.5,622.0],[958.0,210.0,622.0],[958.0,210.0,352.0],[958.0,180.0,352.0],[958.0,180.0,652.0],[724.0,180.0,652.0],[724.0,96.0,652.0]]},"length_open_mm":999.9,"length_closed_mm":999.9},"keyboard_mouse_cables":{"open":{"Ref_Kablo_Klavye":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[710.0,589.5,772.0],[710.0,280.0,772.0],[710.0,280.0,695.0],[710.0,130.0,695.0],[710.0,130.0,560.0],[710.0,30.0,560.0],[710.0,30.0,220.0],[710.0,41.5,220.0]]},"Ref_Kablo_Fare":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[377.5,604.5,772.0],[377.5,280.0,772.0],[690.0,280.0,772.0],[690.0,280.0,695.0],[690.0,130.0,695.0],[690.0,130.0,560.0],[690.0,30.0,560.0],[690.0,30.0,250.0],[690.0,41.5,250.0]]}},"closed":{"Ref_Kablo_Klavye":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[920.0,195.5,772.0],[920.0,280.0,772.0],[710.0,280.0,772.0],[710.0,280.0,695.0],[710.0,130.0,695.0],[710.0,130.0,560.0],[710.0,30.0,560.0],[710.0,30.0,220.0],[710.0,41.5,220.0]]},"Ref_Kablo_Fare":{"radius_mm":2.0,"bend_r":8.0,"color":"cable_white","points":[[462.5,230.5,772.0],[462.5,280.0,772.0],[690.0,280.0,772.0],[690.0,280.0,695.0],[690.0,130.0,695.0],[690.0,130.0,560.0],[690.0,30.0,560.0],[690.0,30.0,250.0],[690.0,41.5,250.0]]}}},"midi_flap":{"name":"Kitaplik_MIDI_Kapak","kin":"midi_masa_kapak","closed_box":[1403.0,308.0,753.0,1150.0,18.0,360.0],"open_box":[1403.0,310.0,750.0,1150.0,360.0,18.0],"compact_hinges_x":[1520.0,1978.0,2436.0],"magnetic_catches":[{"name":"MIDI_Miknatis_Tutucu_1","box":[1577.5,288.0,1101.0,45.0,20.0,14.0]},{"name":"MIDI_Miknatis_Tutucu_2","box":[2333.5,288.0,1101.0,45.0,20.0,14.0]}],"cable_stays":[{"name":"MIDI_Celik_Tel_Sag","side":"right","dia_mm":3.0,"p_wall":[1424.0,292.0,1092.0],"p_door_closed":[1424.0,302.0,1063.0],"p_door_open":[1424.0,620.0,774.0],"length_open_mm":456.85,"angle_deg":44.11,"closed_loop_points":[[1424.0,292.0,1092.0],[1427.0,290.0,1055.0],[1429.5,290.0,990.0],[1431.0,291.0,920.0],[1432.0,292.0,875.0],[1432.0,295.0,855.0],[1432.0,298.0,875.0],[1430.5,300.0,925.0],[1429.0,300.5,990.0],[1427.0,301.5,1038.0],[1424.0,302.0,1063.0]]},{"name":"MIDI_Celik_Tel_Sol","side":"left","dia_mm":3.0,"p_wall":[2532.0,292.0,1092.0],"p_door_closed":[2532.0,302.0,1063.0],"p_door_open":[2532.0,620.0,774.0],"length_open_mm":456.85,"angle_deg":44.11,"closed_loop_points":[[2532.0,292.0,1092.0],[2529.0,290.0,1055.0],[2526.5,290.0,990.0],[2525.0,291.0,920.0],[2524.0,292.0,875.0],[2524.0,295.0,855.0],[2524.0,298.0,875.0],[2525.5,300.0,925.0],[2527.0,300.5,990.0],[2529.0,301.5,1038.0],[2532.0,302.0,1063.0]]}]},"orta_destek":{"shelf_name":"Orta_Destek_Rafi","group":"Orta_PC_Kabin","kin":"orta_destek_raf","open_box":[369.0,310.0,732.0,670.0,300.0,18.0],"closed_box":[369.0,308.0,412.0,670.0,18.0,300.0],"l_adapters":[{"name":"Orta_L_Adaptor_Sag","side":"right","wall_x":364.0,"leg":40.0,"t":4.0,"front_y":278.0,"z_range":[532.0,732.0]},{"name":"Orta_L_Adaptor_Sol","side":"left","wall_x":1044.0,"leg":40.0,"t":4.0,"front_y":278.0,"z_range":[532.0,732.0]}],"stabilit_consoles":[{"name":"Stabilit_Konsol_Sag","model":"Bauhaus_20690733","side":"right","x_range":[369.0,399.0],"y_mount":278.0,"pivot_yz":[299.0,723.0],"reach_l":300.0,"h":200.0,"z_range":[532.0,732.0]},{"name":"Stabilit_Konsol_Sol","model":"Bauhaus_20690733","side":"left","x_range":[1009.0,1039.0],"y_mount":278.0,"pivot_yz":[299.0,723.0],"reach_l":300.0,"h":200.0,"z_range":[532.0,732.0]}]},"pistons":[{"name":"Sag_Kapak_Pistonu","side":"right","wall_pin":[28.0,264.0,1160.0],"door_pin_closed":[28.0,298.0,913.0],"door_pin_open":[28.0,470.0,778.0],"barrel_len":210.0,"barrel_r":8.0,"rod_r":4.5,"L_closed":249.33,"L_open":434.0},{"name":"Sol_Kapak_Pistonu","side":"left","wall_pin":[1372.0,264.0,1160.0],"door_pin_closed":[1372.0,298.0,913.0],"door_pin_open":[1372.0,470.0,778.0],"barrel_len":210.0,"barrel_r":8.0,"rod_r":4.5,"L_closed":249.33,"L_open":434.0}],"cable_stays":[{"name":"Sag_Celik_Tel","side":"right","dia_mm":3.0,"p_wall":[24.0,282.0,1288.0],"p_door_closed":[24.0,302.0,1283.0],"p_door_open":[24.0,840.0,774.0],"length_open_mm":758.66,"angle_deg":42.65,"closed_loop_points":[[24.0,282.0,1288.0],[33.0,280.0,1252.0],[46.0,280.0,1185.0],[48.0,282.0,1055.0],[49.0,286.0,942.0],[52.0,291.0,928.0],[55.0,296.0,944.0],[55.0,297.0,1065.0],[46.0,299.0,1190.0],[34.0,301.0,1260.0],[24.0,302.0,1283.0]]},{"name":"Sol_Celik_Tel","side":"left","dia_mm":3.0,"p_wall":[1376.0,282.0,1288.0],"p_door_closed":[1376.0,302.0,1283.0],"p_door_open":[1376.0,840.0,774.0],"length_open_mm":758.66,"angle_deg":42.65,"closed_loop_points":[[1376.0,282.0,1288.0],[1367.0,280.0,1252.0],[1354.0,280.0,1185.0],[1352.0,282.0,1055.0],[1351.0,286.0,942.0],[1348.0,291.0,928.0],[1345.0,296.0,944.0],[1345.0,297.0,1065.0],[1354.0,299.0,1190.0],[1366.0,301.0,1260.0],[1376.0,302.0,1283.0]]}],"hinges":{"total_cup_hinges":16,"total_midi_compact_hinges":3,"roof_x":[95.0,1305.0],"desk_x":[100.0,210.0,1190.0,1300.0],"midi_x":[1520.0,1978.0,2436.0],"alt_door_z":[115.0,645.0],"cup_dia":35.0},"equipment":{"monitor":{"screen":[392.5,130.0,973.0,615.0,25.0,365.0],"neck":[660.0,100.0,786.0,80.0,30.0,400.0],"base":[570.0,88.0,768.0,260.0,160.0,18.0]},"speakers":[{"name":"Hoparlor_Sag","box":[68.0,58.0,1086.0,100.0,170.0,200.0]},{"name":"Hoparlor_Sol","box":[1232.0,58.0,1086.0,100.0,170.0,200.0]}],"keyboard":{"size":[440.0,140.0,25.0],"open_pos":[480.0,590.0,768.0],"stow_pos":[900.0,55.0,768.0]},"mouse":{"size":[65.0,115.0,35.0],"open_pos":[345.0,605.0,768.0],"stow_pos":[430.0,115.0,768.0]},"pc_case":{"box":[410.0,42.0,28.0,525.0,200.0,450.0]},"emu_0404":{"name":"Ref_EMU_0404","box":[1455.0,58.0,901.0,178.0,178.0,51.0],"knob_dia":14.0,"knob_h":8.0},"yazici_g3470":{"name":"Ref_Yazici_G3470","box":[1425.0,12.0,1133.0,416.0,337.0,177.0]},"midi_keyboard":{"size":[1060.0,240.0,85.0],"open_pos":[1448.0,320.0,768.0],"stow_pos":[1448.0,28.0,768.0]},"power_strips":[{"name":"Ref_Grup_Priz","box":[460.0,18.0,622.0,450.0,45.0,60.0],"face":"+y","sockets_x":[500.0,556.0,612.0,668.0,724.0,780.0],"switch":[841,57,641,32,10,22]},{"name":"Ref_Grup_Priz_Sol4","box":[1080.0,94.0,288.0,45.0,200.0,60.0],"face":"+x","sockets_y":[122.0,170.0,218.0,266.0]},{"name":"Ref_Grup_Priz_Ust3","box":[815.0,18.0,825.0,160.0,45.0,60.0],"face":"+y","sockets_x":[846.0,895.0,944.0]}],"plug_ust3":{"center_xz":[780.0,652.0],"y_range":[52.0,96.0],"outer_r":18.0}},"room":{"room_depth_mm":2750.0,"ceiling_h_mm":2580.0,"wall_w_mm":4000.0,"wall_x_range_mm":[-330.0,3670.0],"walls":[{"name":"Ref_Arka_Duvar","group":"Oda_Mimari","box":[-330.0,-100.0,0.0,4000.0,100.0,2580.0],"color_hex":"#EAE8E2"},{"name":"Ref_Karsi_Duvar","group":"Oda_Mimari","box":[-330.0,2750.0,0.0,4000.0,100.0,2580.0],"color_hex":"#EAE8E2"},{"name":"Ref_Sag_Duvar","group":"Oda_Mimari","box":[-430.0,-100.0,0.0,100.0,2950.0,2580.0],"window_opening_yz":[575.0,800.0,1600.0,1200.0],"color_hex":"#EAE8E2"},{"name":"Ref_Sol_Duvar","group":"Oda_Mimari","box":[3670.0,-100.0,0.0,100.0,2950.0,2580.0],"door_opening_yz":[130.0,0.0,800.0,2000.0],"color_hex":"#EAE8E2"}],"window":{"name":"Ref_Pencere_Kasa","group":"Oda_Mimari","opening_box":[-430.0,575.0,800.0,100.0,1600.0,1200.0],"frame_box":[-415.0,576.0,801.0,70.0,1598.0,1198.0],"sill_box":[-355.0,576.0,801.0,55.0,1598.0,24.0],"frame_color_hex":"#F7F7F9","glass_panes":[{"name":"Ref_Pencere_Cam_1","box":[-392.0,667.0,892.0,24.0,672.0,396.0],"color_hex":"#ADD6EF"},{"name":"Ref_Pencere_Cam_2","box":[-392.0,1411.0,892.0,24.0,672.0,396.0],"color_hex":"#ADD6EF"}]},"door":{"name":"Ref_Oda_Kapi","group":"Oda_Mimari","opening_box":[3670.0,130.0,0.0,100.0,800.0,2000.0],"leaf_box":[3680.0,156.0,5.0,50.0,748.0,1280.0],"hinge_pivot_mm":[3680.0,155.0,0.0],"open_deg":98.6,"hinge_y_mm":130.0,"handle_y_mm":845.0,"swing_inward_to_back_wall":true,"color_hex":"#D1BCA0"},"baseboards":[{"name":"Ref_Karsi_Supurgelik","group":"Oda_Mimari","box":[-330.0,2730.0,0.0,4000.0,20.0,100.0],"color_hex":"#D6D6D3"}],"bed":{"name":"Ref_Bazali_Yatak","group":"Oda_Mimari","envelope_box":[1420.0,1480.0,0.0,2250.0,1250.0,890.0],"timber_frame":{"group":"Yatak_Alti_Karkas","piece_count":16,"timber_10x10_m":1.68,"timber_10x5_m":12.63,"total_length_m":14.31,"height_mm":330.0,"color_hex":"#C79B64"},"base":{"name":"Ref_Yatak_Baza","box":[1420.0,1480.0,330.0,2250.0,1250.0,300.0],"corner_r_mm":12.0,"color_hex":"#565B63"},"mattress":{"name":"Ref_Yatak_Silte","box":[1440.0,1500.0,630.0,2210.0,1210.0,260.0],"corner_r_mm":25.0,"color_hex":"#F4F2EA"},"pillows":[{"name":"Ref_Yastik_1","box":[3230.0,1560.0,890.0,400.0,520.0,120.0],"color_hex":"#E0E2E8"},{"name":"Ref_Yastik_2","box":[3230.0,2130.0,890.0,400.0,520.0,120.0],"color_hex":"#E0E2E8"}]}},"cables":{"Ref_Priz_Kablo":{"radius_mm":4.0,"bend_r":12.0,"color":"cable_power","points":[[918.0,40.5,652.0],[926.0,40.5,652.0],[926.0,25.0,652.0],[970.0,25.0,652.0],[970.0,25.0,162.0],[970.0,0.0,162.0]]},"Ref_Priz_Sol4_Kablo":{"radius_mm":4.0,"bend_r":12.0,"color":"cable_power","points":[[1102.5,84.0,318.0],[1102.5,60.0,318.0],[996.0,60.0,318.0],[996.0,60.0,118.0],[970.0,60.0,118.0],[970.0,0.0,118.0]]},"Ref_Priz_Ust3_Kablo":{"radius_mm":3.75,"bend_r":14.0,"color":"cable_power","points":[[983.0,40.5,855.0],[983.0,40.5,708.0],[983.0,118.0,708.0],[983.0,118.0,652.0],[780.0,118.0,652.0],[780.0,96.0,652.0]]},"Ref_Kablo_Monitor":{"radius_mm":3.0,"bend_r":10.0,"color":"cable_mon","points":[[765.0,129.5,1020.0],[765.0,44.0,1020.0],[765.0,44.0,791.0],[957.0,44.0,791.0],[957.0,44.0,330.0],[957.0,115.0,330.0],[935.5,115.0,330.0]]},"Ref_Kablo_Hoparlor_Sol":{"radius_mm":2.25,"bend_r":8.0,"color":"cable_spk","points":[[1282.0,57.5,1110.0],[1282.0,24.0,1110.0],[1166.0,24.0,1110.0],[1166.0,24.0,804.0],[970.0,24.0,804.0],[970.0,44.0,804.0],[970.0,44.0,275.0],[970.0,140.0,275.0],[935.5,140.0,275.0]]},"Ref_Kablo_Hoparlor_Sag":{"radius_mm":2.25,"bend_r":8.0,"color":"cable_spk","points":[[118.0,57.5,1110.0],[118.0,24.0,1110.0],[234.0,24.0,1110.0],[234.0,24.0,778.0],[944.0,24.0,778.0],[944.0,44.0,778.0],[944.0,44.0,235.0],[944.0,165.0,235.0],[935.5,165.0,235.0]]}}};
   // Exact User Color Palette (RGB 0..1)
   const COL = {
     mdf_body:    [0.945, 0.949, 0.937], // Beyaz MDF gövde
@@ -609,7 +88,17 @@
     pin_hole:    [0.200, 0.215, 0.240], // Priz delik pimleri
     red_sw:      [0.863, 0.149, 0.149], // Kırmızı açma/kapama düğmesi
     cable:       [0.960, 0.968, 0.978], // Beyaz kablolar
-    foot:        [0.120, 0.130, 0.145], // Siyah Ø40×40 ayarlı ayaklar
+    foot:        [0.120, 0.130, 0.145], // Siyah Ø40×10 ayarlı ayaklar
+    wall:        [0.918, 0.910, 0.886], // Oda duvarları (#EAE8E2)
+    win_frame:   [0.969, 0.969, 0.976], // Pencere kasası (#F7F7F9)
+    win_glass:   [0.678, 0.839, 0.937], // Pencere camı (#ADD6EF)
+    room_door:   [0.820, 0.737, 0.627], // Açık oda kapısı (#D1BCA0)
+    baseboard:   [0.839, 0.839, 0.827], // Süpürgelik (#D6D6D3)
+    bed_foot:    [0.220, 0.227, 0.247], // Yatak ayakları (#383A3F)
+    bed_base:    [0.337, 0.357, 0.388], // Yatak baza (#565B63)
+    bed_mattress:[0.957, 0.949, 0.918], // Yatak şilte (#F4F2EA)
+    bed_pillow:  [0.878, 0.886, 0.910], // Yastıklar (#E0E2E8)
+    timber:      [0.784, 0.608, 0.396], // 10x10 & 10x5 Kereste karkas (#C89B65)
   };
 
   // =========================================================================
@@ -881,6 +370,44 @@
       this.addEdge([px,y2,pz],[px2,y2,pz]); this.addEdge([px2,y2,pz],[px2,y2,pz2]);
       this.addEdge([px2,y2,pz2],[px,y2,pz2]); this.addEdge([px,y2,pz2],[px,y2,pz]);
     }
+    // Door with REAL 3D recessed horizontal pocket handle on -Y front face (Karsi_Unite doors & drawer)
+    addDoorWithPocketNegY(x, y, z, dx, dy, dz, px, pz, pdx, pdz, depth, doorCol, pocketCol) {
+      const x2=x+dx, z2=z+dz;
+      const px2=px+pdx, pz2=pz+pdz;
+      const yBack = y + depth;
+      this.addBox(x, yBack, z, dx, dy - depth, dz, doorCol, false);
+      this.addBox(x, y, z, px - x, depth, dz, doorCol, false);
+      this.addBox(px2, y, z, x2 - px2, depth, dz, doorCol, false);
+      this.addBox(px, y, z, pdx, depth, pz - z, doorCol, false);
+      this.addBox(px, y, pz2, pdx, depth, z2 - pz2, doorCol, false);
+      const eps = 0.25;
+      this.addQuad([px+eps,yBack-eps,pz+eps], [px2-eps,yBack-eps,pz+eps], [px2-eps,yBack-eps,pz2-eps], [px+eps,yBack-eps,pz2-eps], pocketCol, [0,-1,0]);
+      this.addQuad([px+eps,y,pz+eps], [px2-eps,y,pz+eps], [px2-eps,yBack-eps,pz+eps], [px+eps,yBack-eps,pz+eps], pocketCol, [0,0,1]);
+      this.addQuad([px+eps,y,pz2-eps], [px+eps,yBack-eps,pz2-eps], [px2-eps,yBack-eps,pz2-eps], [px2-eps,y,pz2-eps], pocketCol, [0,0,-1]);
+      this.addQuad([px+eps,y,pz+eps], [px+eps,yBack-eps,pz+eps], [px+eps,yBack-eps,pz2-eps], [px+eps,y,pz2-eps], pocketCol, [1,0,0]);
+      this.addQuad([px2-eps,y,pz+eps], [px2-eps,y,pz2-eps], [px2-eps,yBack-eps,pz2-eps], [px2-eps,yBack-eps,pz+eps], pocketCol, [-1,0,0]);
+      this.addBoxOutline(x, y, z, dx, dy, dz);
+      this.addEdge([px,y,pz],[px2,y,pz]); this.addEdge([px2,y,pz],[px2,y,pz2]);
+      this.addEdge([px2,y,pz2],[px,y,pz2]); this.addEdge([px,y,pz2],[px,y,pz]);
+    }
+    // Box with rectangular opening through X (side walls with window or door opening)
+    addBoxWithOpeningX(x, y, z, dx, dy, dz, opY, opZ, opDy, opDz, color) {
+      const yArr = [...new Set([y, opY, opY + opDy, y + dy])].sort((a,b) => a - b);
+      const zArr = [...new Set([z, opZ, opZ + opDz, z + dz])].sort((a,b) => a - b);
+      for (let i = 0; i < yArr.length - 1; i++) {
+        if (yArr[i+1] - yArr[i] <= 1e-4) continue;
+        for (let j = 0; j < zArr.length - 1; j++) {
+          if (zArr[j+1] - zArr[j] <= 1e-4) continue;
+          const cy = (yArr[i] + yArr[i+1]) / 2, cz = (zArr[j] + zArr[j+1]) / 2;
+          const inOp = (cy > opY && cy < opY + opDy && cz > opZ && cz < opZ + opDz);
+          if (!inOp) {
+            this.addBox(x, yArr[i], zArr[j], dx, yArr[i+1] - yArr[i], zArr[j+1] - zArr[j], color, false);
+          }
+        }
+      }
+      this.addBoxOutline(x, y, z, dx, dy, dz);
+      this.addBoxOutline(x, opY, opZ, dx, opDy, opDz);
+    }
     addCylinder(p0, p1, r, color, segs = 14, cap = true) {
       const dx = p1[0]-p0[0], dy = p1[1]-p0[1], dz = p1[2]-p0[2];
       const len = Math.hypot(dx, dy, dz);
@@ -1001,8 +528,10 @@
   }
 
   // =========================================================================
-  // 4. BUILD ALL REV 26 MESH GROUPS (46 WOOD PANELS + HARDWARE + EQUIPMENT)
+  // 4. BUILD ALL REV 40 MESH GROUPS (70 WOOD PANELS + HARDWARE + EQUIPMENT + ROOM)
   // =========================================================================
+  const D_CARCASS = SPEC.envelope.D_carcass; // 308.0 mm (Rev 40)
+
   function buildStaticWoodMesh() {
     const m = new MeshBuilder();
     for (const p of SPEC.static_wood_boxes) {
@@ -1029,7 +558,7 @@
   function buildStaticHardwareMesh() {
     const m = new MeshBuilder();
 
-    // 1. 20 Black Adjustable Feet (Ø40 × 40 mm) across 4 lower cabinets
+    // 1. 26 Black Adjustable Feet (Ø40 × 10 mm) across 4 lower cabinets + Karsi_Unite
     const footR = SPEC.feet.dia / 2.0;
     const footH = SPEC.feet.height;
     const allFeet = [
@@ -1037,12 +566,13 @@
       ...SPEC.feet.orta_pc_xy,
       ...SPEC.feet.sol_genis_xy,
       ...SPEC.feet.sol_genis2_xy,
+      ...(SPEC.feet.karsi_unite_xy || []),
     ];
     for (const [fx, fy] of allFeet) {
       m.addCylinder([fx, fy, 0], [fx, fy, footH], footR, COL.foot, 14, true);
     }
 
-    // 2. Carcass-Side 35 mm Cup Hinge Plates (16x)
+    // 2. Carcass-Side 35 mm Cup Hinge Plates (16x PC/MIDI + 4x Karsi_Unite = 20x)
     // 2x Roof hinges on UstKat_Arkalik inner face (Y=18)
     for (const hx of SPEC.hinges.roof_x) {
       m.addBox(hx - 26, 18, 1345, 52, 4, 14, COL.hinge, false);
@@ -1051,14 +581,14 @@
     }
     // 4x Main desk hinges on UstKat_Alt_Tabla top face (Z=768)
     for (const hx of SPEC.hinges.desk_x) {
-      m.addBox(hx - 26, 255, 768, 52, 12, 4, COL.hinge, false);
-      m.addBox(hx - 9, 246, 768, 18, 34, 5.5, COL.hinge, false);
-      m.addBox(hx - 7.5, 248, 773, 15, 48, 9.5, COL.hinge, false);
+      m.addBox(hx - 26, D_CARCASS - 43, 768, 52, 12, 4, COL.hinge, false);
+      m.addBox(hx - 9, D_CARCASS - 52, 768, 18, 34, 5.5, COL.hinge, false);
+      m.addBox(hx - 7.5, D_CARCASS - 50, 773, 15, 48, 9.5, COL.hinge, false);
     }
-    // 10x Lower side door hinges (5 doors × 2 hinges at Z=[145, 645])
+    // 10x Lower side door hinges (5 doors × 2 hinges at SPEC.hinges.alt_door_z)
     const sideWalls = [
       { x: 18,   sign: +1 }, // SagAlt_Yan_Sag
-      { x: 1050, sign: +1 }, // SolGenis_Yan_Sag
+      { x: 1080, sign: +1 }, // SolGenis_Yan_Sag (Rev 40: X=1062+18)
       { x: 1780, sign: -1 }, // SolGenis_Yan_Sol
       { x: 1816, sign: +1 }, // SolGenis2_Yan_Sag
       { x: 2546, sign: -1 }, // SolGenis2_Yan_Sol
@@ -1068,16 +598,34 @@
         const xWing = w.sign > 0 ? w.x : w.x - 4;
         const xMid  = w.sign > 0 ? w.x : w.x - 5.5;
         const xArm  = w.sign > 0 ? w.x + 5 : w.x - 14.5;
-        m.addBox(xWing, 255, hz - 26, 4, 12, 52, COL.hinge, false);
-        m.addBox(xMid,  246, hz - 9,  5.5, 34, 18, COL.hinge, false);
-        m.addBox(xArm,  248, hz - 7.5, 9.5, 48, 15, COL.hinge, false);
+        m.addBox(xWing, D_CARCASS - 43, hz - 26, 4, 12, 52, COL.hinge, false);
+        m.addBox(xMid,  D_CARCASS - 52, hz - 9,  5.5, 34, 18, COL.hinge, false);
+        m.addBox(xArm,  D_CARCASS - 50, hz - 7.5, 9.5, 48, 15, COL.hinge, false);
       }
     }
+    // 4x Karsi_Unite side door hinges (Karsi_Yan_Sag X=-262 & Karsi_Orta_Dikme X=523, facing -Y)
+    const karsiWalls = [
+      { x: -262, sign: +1 },
+      { x: 523,  sign: -1 },
+    ];
+    for (const w of karsiWalls) {
+      for (const hz of [115, 615]) {
+        const xWing = w.sign > 0 ? w.x : w.x - 4;
+        const xMid  = w.sign > 0 ? w.x : w.x - 5.5;
+        const xArm  = w.sign > 0 ? w.x + 5 : w.x - 14.5;
+        m.addBox(xWing, 2343, hz - 26, 4, 12, 52, COL.hinge, false);
+        m.addBox(xMid,  2330, hz - 9,  5.5, 34, 18, COL.hinge, false);
+        m.addBox(xArm,  2314, hz - 7.5, 9.5, 48, 15, COL.hinge, false);
+      }
+    }
+    // 2x 350 mm Telescopic Drawer Slide Rails inside Karsi_Unite (X=541 & X=1169)
+    m.addBox(541,  2318, 175, 11, 350, 38, COL.piston, false);
+    m.addBox(1170, 2318, 175, 11, 350, 38, COL.piston, false);
 
-    // 3. 3x Compact MIDI Drop-Flap Hinge Deck Leaves (Z=768, Y=282..298)
+    // 3. 3x Compact MIDI Drop-Flap Hinge Deck Leaves (Z=768, Y=D_CARCASS-16..D_CARCASS)
     for (const hx of SPEC.midi_flap.compact_hinges_x) {
-      m.addBox(hx - 18, 282, 768, 36, 16, 3, COL.hinge, false);
-      m.addBox(hx - 10, 296.5, 768, 20, 4.5, 5.5, COL.hinge, false);
+      m.addBox(hx - 18, D_CARCASS - 16, 768, 36, 16, 3, COL.hinge, false);
+      m.addBox(hx - 10, D_CARCASS - 1.5, 768, 20, 4.5, 5.5, COL.hinge, false);
     }
 
     // 4. 2x Concealed Magnetic Catches under Kitaplik_Orta_Tabla (Z=1101..1115)
@@ -1140,7 +688,7 @@
       m.addBox(x0, y0, z0, 3, 28, h - 2, COL.piston, false);
       m.addBox(x0 + w - 3, y0, z0, 3, 28, h - 2, COL.piston, false);
       m.addCylinder([x0, pivY, pivZ], [x0 + w, pivY, pivZ], 4.0, COL.hinge, 12, true);
-      m.addCylinder([x0, 278, 548], [x0 + w, 278, 548], 4.0, COL.hinge, 12, true);
+      m.addCylinder([x0, y0 + 10, 548], [x0 + w, y0 + 10, 548], 4.0, COL.hinge, 12, true);
     }
 
     return m;
@@ -1278,21 +826,21 @@
     const [px, pz, pdx, pdz, pdep] = d.pocket;
     wood.addDoorWithPocketY(x, y, z, dx, dy, dz, px, pz, pdx, pdz, pdep, COL.mdf_door, COL.handle);
 
-    // 4x Edge-only Ø35 mm cup hinge flanges on inner face (Y=298, Z=789)
+    // 4x Edge-only Ø35 mm cup hinge flanges on inner face (Y=D_CARCASS, Z=789)
     for (const hx of SPEC.hinges.desk_x) {
-      hw.addBox(hx - 31, 295.5, 779, 62, 2.5, 20, COL.hinge, false);
-      hw.addCylinder([hx, 295, 789], [hx, 298, 789], 17.5, COL.hinge, 16, true);
+      hw.addBox(hx - 31, D_CARCASS - 2.5, 779, 62, 2.5, 20, COL.hinge, false);
+      hw.addCylinder([hx, D_CARCASS - 3, 789], [hx, D_CARCASS, 789], 17.5, COL.hinge, 16, true);
     }
     // 2x Piston door brackets (Right X=28 & Left X=1372)
     for (const p of SPEC.pistons) {
       const [bx, by, bz] = p.door_pin_closed;
-      hw.addBox(bx - 6, 288, bz - 20, 12, 10, 40, COL.piston, false);
+      hw.addBox(bx - 6, D_CARCASS - 10, bz - 20, 12, 10, 40, COL.piston, false);
       hw.addCylinder([bx - 4, by, bz], [bx + 4, by, bz], 7.5, COL.piston, 14, true);
     }
     // 2x Steel stay-cable door brackets (Right X=24 & Left X=1376)
     for (const st of SPEC.cable_stays) {
       const [ex, ey, ez] = st.p_door_closed;
-      hw.addBox(ex - 5, 294, ez - 11, 10, 4, 22, COL.steel_wire, false);
+      hw.addBox(ex - 5, D_CARCASS - 4, ez - 11, 10, 4, 22, COL.steel_wire, false);
       hw.addBox(ex - 2.2, ey - 1, ez - 4, 4.4, 6, 8, COL.steel_wire, false);
       hw.addCylinder([ex - 2.2, ey, ez], [ex + 2.2, ey, ez], 5.5, COL.steel_wire, 12, true);
     }
@@ -1311,13 +859,13 @@
     // 2x MIDI steel stay-cable door brackets (Right X=1424 & Left X=2532)
     for (const st of SPEC.midi_flap.cable_stays) {
       const [ex, ey, ez] = st.p_door_closed;
-      hw.addBox(ex - 4.5, 294.5, ez - 9, 9, 3.5, 18, COL.steel_wire, false);
+      hw.addBox(ex - 4.5, D_CARCASS - 3.5, ez - 9, 9, 3.5, 18, COL.steel_wire, false);
       hw.addBox(ex - 2.0, ey - 1, ez - 3.5, 4, 5.5, 7, COL.steel_wire, false);
       hw.addCylinder([ex - 2.0, ey, ez], [ex + 2.0, ey, ez], 4.5, COL.steel_wire, 12, true);
     }
-    // 3x Compact hinge moving flap leaves (hinged cleanly at Y=299, Z=769.5)
+    // 3x Compact hinge moving flap leaves (hinged cleanly at Y=D_CARCASS+1, Z=769.5)
     for (const hx of SPEC.midi_flap.compact_hinges_x) {
-      compactLeaf.addBox(hx - 18, 295.5, 769.5, 36, 3.0, 10.0, COL.hinge, false);
+      compactLeaf.addBox(hx - 18, D_CARCASS - 2.5, 769.5, 36, 3.0, 10.0, COL.hinge, false);
     }
     return { wood, hw, compactLeaf };
   }
@@ -1336,7 +884,7 @@
       const beamLen = (sc.y_mount + sc.reach_l) - pivY; // 279 mm
       hw.addCylinder([armX0, pivY, pivZ], [armX0 + armW, pivY, pivZ], 9.0, COL.piston, 16, true);
       hw.addBox(armX0, pivY, sc.z_range[1] - 18, armW, beamLen, 18, COL.piston, true);
-      hw.addBox(x0 + 10, 480, 704, w - 20, 45, 11, COL.hinge, false);
+      hw.addBox(x0 + 10, sc.y_mount + 212, 704, w - 20, 45, 11, COL.hinge, false);
     }
     return { wood, hw };
   }
@@ -1351,13 +899,196 @@
 
     const cupX = hingeSide === 'right' ? (x + 35.0) : (x + dx - 35.0);
     for (const hz of SPEC.hinges.alt_door_z) {
-      hw.addBox(cupX - 10, 295.5, hz - 31, 20, 2.5, 62, COL.hinge, false);
-      hw.addCylinder([cupX, 295, hz], [cupX, 298, hz], 17.5, COL.hinge, 16, true);
-      hw.addBox(cupX - 8, 286, hz - 7.5, 16, 10, 15, COL.hinge, false);
+      hw.addBox(cupX - 10, D_CARCASS - 2.5, hz - 31, 20, 2.5, 62, COL.hinge, false);
+      hw.addCylinder([cupX, D_CARCASS - 3, hz], [cupX, D_CARCASS, hz], 17.5, COL.hinge, 16, true);
+      hw.addBox(cupX - 8, D_CARCASS - 12, hz - 7.5, 16, 10, 15, COL.hinge, false);
     }
     return { wood, hw };
   }
 
+  function buildKarsiDoorMeshes(name, hingeSide) {
+    const wood = new MeshBuilder();
+    const hw = new MeshBuilder();
+    const d = findMoving(name);
+    if (!d) return { wood, hw };
+    const [x, y, z, dx, dy, dz] = d.box;
+    const [px, pz, pdx, pdz, pdep] = d.pocket;
+    wood.addDoorWithPocketNegY(x, y, z, dx, dy, dz, px, pz, pdx, pdz, pdep, COL.mdf_door, COL.handle);
+
+    const yIn = y + dy; // 2312.0
+    const cupX = hingeSide === 'right' ? (x + 35.0) : (x + dx - 35.0);
+    for (const hz of [115, 615]) {
+      hw.addBox(cupX - 10, yIn, hz - 31, 20, 2.5, 62, COL.hinge, false);
+      hw.addCylinder([cupX, yIn, hz], [cupX, yIn + 3, hz], 17.5, COL.hinge, 16, true);
+      hw.addBox(cupX - 8, yIn + 2, hz - 7.5, 16, 10, 15, COL.hinge, false);
+    }
+    return { wood, hw };
+  }
+
+  function buildKarsiDrawerMesh() {
+    const m = new MeshBuilder();
+    const parts = SPEC.moving_wood_closed.filter(p => p.kin === 'karsi_yatak_cekmece');
+    for (const p of parts) {
+      const [x, y, z, dx, dy, dz] = p.box;
+      if (p.pocket) {
+        const [px, pz, pdx, pdz, pdep] = p.pocket;
+        m.addDoorWithPocketNegY(x, y, z, dx, dy, dz, px, pz, pdx, pdz, pdep, COL.mdf_door, COL.handle);
+      } else {
+        m.addBox(x, y, z, dx, dy, dz, COL.mdf_body, true);
+      }
+    }
+    return m;
+  }
+
+  function buildRoomMeshes() {
+    const empty = () => new MeshBuilder();
+    const out = {
+      wallBack: empty(),
+      wallOpp: empty(),
+      wallRight: empty(),
+      wallLeft: empty(),
+      winFrame: empty(),
+      winGlass: empty(),
+      door: empty(),
+      baseboard: empty(),
+      timberFrame: empty(),
+      yatakSideMdf: empty(),
+      yatakDrawers: empty(),
+      bazaSandik: empty(),
+      bazaMoving: empty(),
+    };
+    const rm = SPEC.room;
+    if (!rm) return out;
+    const wallH = rm.ceiling_h_mm || 2580.0;
+
+    for (const w of rm.walls || []) {
+      const [x, y, z, dx, dy] = w.box;
+      if (w.name === 'Ref_Arka_Duvar') {
+        out.wallBack.addBox(x, y, z, dx, dy, wallH, COL.wall, true);
+      } else if (w.name === 'Ref_Karsi_Duvar') {
+        out.wallOpp.addBox(x, y, z, dx, dy, wallH, COL.wall, true);
+      } else if (w.name === 'Ref_Sag_Duvar' && w.window_opening_yz) {
+        const [oy, oz, ody, odz] = w.window_opening_yz;
+        const visH = Math.min(odz, Math.max(0, wallH - oz));
+        if (visH > 1) out.wallRight.addBoxWithOpeningX(x, y, z, dx, dy, wallH, oy, oz, ody, visH + 2, COL.wall);
+        else out.wallRight.addBox(x, y, z, dx, dy, wallH, COL.wall, true);
+      } else if (w.name === 'Ref_Sol_Duvar' && w.door_opening_yz) {
+        const [oy, oz, ody, odz] = w.door_opening_yz;
+        const visH = Math.min(odz, wallH);
+        out.wallLeft.addBoxWithOpeningX(x, y, z, dx, dy, wallH, oy, oz, ody, visH + 2, COL.wall);
+      }
+    }
+
+    if (rm.window && wallH > rm.window.opening_box[2] + 30) {
+      const wf = rm.window.frame_box;
+      const [fx, fy, fz, fdx, fdy, fdzFull] = wf;
+      const fdz = Math.min(fdzFull, wallH - fz - 1);
+      const isFull = wallH >= fz + fdzFull;
+      const ft = 55;
+      out.winFrame.addBox(fx, fy, fz, fdx, fdy, ft, COL.win_frame, true);
+      if (isFull) out.winFrame.addBox(fx, fy, fz + fdz - ft, fdx, fdy, ft, COL.win_frame, true);
+      const sideH = isFull ? (fdz - 2 * ft) : Math.max(10, fdz - ft);
+      out.winFrame.addBox(fx, fy, fz + ft, fdx, ft, sideH, COL.win_frame, true);
+      out.winFrame.addBox(fx, fy + fdy - ft, fz + ft, fdx, ft, sideH, COL.win_frame, true);
+      out.winFrame.addBox(fx, fy + fdy / 2 - 30, fz + ft, fdx, 60, sideH, COL.win_frame, true);
+      if (rm.window.sill_box) out.winFrame.addBox(...rm.window.sill_box, COL.win_frame, true);
+      for (const gp of rm.window.glass_panes || []) {
+        const [gx, gy, gz, gdx, gdy] = gp.box;
+        const gdz = Math.max(10, (fz + fdz - 91) - gz);
+        out.winGlass.addBox(gx, gy, gz, gdx, gdy, gdz, COL.win_glass, false);
+      }
+    }
+
+    if (rm.door) {
+      const [ox, oy, oz, odx, ody, odzFull] = rm.door.opening_box;
+      const isFull = wallH >= odzFull;
+      const visH = Math.min(odzFull, wallH);
+      const jH = isFull ? (odzFull - 6) : (visH - 10);
+      out.wallLeft.addBox(ox + 10, oy + 1, 5, 80, 24, jH, COL.room_door, true);
+      out.wallLeft.addBox(ox + 10, oy + ody - 25, 5, 80, 24, jH, COL.room_door, true);
+      if (isFull) out.wallLeft.addBox(ox + 10, oy + 1, odzFull - 25, 80, ody - 2, 24, COL.room_door, true);
+      const [lx, ly, lz, ldx, ldy] = rm.door.leaf_box;
+      const ldz = isFull ? (odzFull - 31) : (visH - 10);
+      out.door.addBox(lx, ly, lz, ldx, ldy, ldz, COL.room_door, true);
+      const hy = rm.door.handle_y_mm || 845;
+      if (lz + ldz > 1030) {
+        out.door.addCylinder([lx - 8, hy, 1000], [lx, hy, 1000], 24, COL.piston, 12, true);
+        out.door.addCylinder([lx - 40, hy, 1000], [lx - 6, hy, 1000], 8, COL.piston, 10, true);
+        out.door.addCylinder([lx - 40, hy - 100, 1000], [lx - 40, hy + 8, 1000], 8, COL.piston, 10, true);
+      }
+    }
+
+    for (const bb of rm.baseboards || []) {
+      out.baseboard.addBox(...bb.box, COL.baseboard, true);
+    }
+
+    // Rev48 Under-Bed 330 mm Hybrid Timber Frame (6x 100x100x280 + 10x 100x50 flat) + 2 MDF Side Panels + 2 Wheeled 1030 mm Drawers + Hollow Baza
+    if (rm.bed) {
+      const [bx0, by0, , bw, bd] = rm.bed.envelope_box; // 1420, 1480, 0, 2250, 1250
+      const by1 = by0 + bd; // 2730
+      const fh = 330, ks = 100, kbh = 50, postH = 280, T = 18;
+      const mdfX0 = bx0 + 2, mdfX1 = bx0 + bw - 2; // 1422..3668
+      const inX0 = mdfX0 + T, inX1 = mdfX1 - T, inW = inX1 - inX0; // 1440..3650 (2210)
+      const pxs = [inX0, 2495, inX1 - ks]; // 1440, 2495, 3550
+      const yOn = by0, yArka = by1 - ks, enY0 = yOn + ks, enD = yArka - enY0; // 1480, 2630, 1580, 1050
+
+      // 2 MDF side panels (1250x330x18)
+      out.yatakSideMdf.addBox(mdfX0, by0, 0, T, bd, fh, COL.mdf_body, true);
+      out.yatakSideMdf.addBox(inX1,  by0, 0, T, bd, fh, COL.mdf_body, true);
+
+      // 16 Timber pieces (#C89B65)
+      for (const px of pxs) {
+        out.timberFrame.addBox(px, yOn,   0, ks, ks, postH, COL.timber, true);
+        out.timberFrame.addBox(px, yArka, 0, ks, ks, postH, COL.timber, true);
+        out.timberFrame.addBox(px, enY0, postH, ks, enD, kbh, COL.timber, true);
+        out.timberFrame.addBox(px, enY0, 0,     ks, enD, kbh, COL.timber, true);
+      }
+      out.timberFrame.addBox(inX0, yOn,   postH, inW, ks, kbh, COL.timber, true);
+      out.timberFrame.addBox(inX0, yArka, postH, inW, ks, kbh, COL.timber, true);
+      out.timberFrame.addBox(pxs[0] + ks, yArka, 0, pxs[1] - (pxs[0] + ks), ks, kbh, COL.timber, true);
+      out.timberFrame.addBox(pxs[1] + ks, yArka, 0, pxs[2] - (pxs[1] + ks), ks, kbh, COL.timber, true);
+
+      // 2 Wheeled Under-Bed Drawers (1030 mm deep, 1120x315 overlay klapa, 8x Ø40 casters)
+      const bayCtrs = [(pxs[0] + ks + pxs[1]) / 2, (pxs[1] + ks + pxs[2]) / 2]; // 2017.5, 3072.5
+      const klapaX0s = [mdfX0, mdfX0 + 1120 + 6]; // 1422, 2548
+      for (let i = 0; i < 2; i++) {
+        const cx = bayCtrs[i], kx0 = klapaX0s[i];
+        const dx0 = cx - 916 / 2, tx0 = cx - 915 / 2, dInX0 = dx0 + T;
+        // Overlay front klapa + pocket recess indicator
+        out.yatakDrawers.addBox(kx0, by0 - T, 15, 1120, T, 315, COL.mdf_door, true);
+        out.yatakDrawers.addBox(kx0 + 1120 / 2 - 80, by0 - T - 0.8, 275 - 16, 160, 2, 32, COL.handle, false);
+        // Drawer box (Taban 915x1030, Sides 1030x200, Front-in/Back 880x200)
+        out.yatakDrawers.addBox(tx0,   by0, 45, 915, 1030, T,   COL.mdf_body, true);
+        out.yatakDrawers.addBox(dx0,   by0, 63, T,   1030, 200, COL.mdf_body, true);
+        out.yatakDrawers.addBox(dx0 + 916 - T, by0, 63, T, 1030, 200, COL.mdf_body, true);
+        out.yatakDrawers.addBox(dInX0, by0, 63, 880, T, 200, COL.mdf_body, true);
+        out.yatakDrawers.addBox(dInX0, by0 + 1030 - T, 63, 880, T, 200, COL.mdf_body, true);
+        // 4 Fixed casters (Ø40x45 mm)
+        for (const wx of [dx0 + 75, dx0 + 916 - 75]) {
+          for (const wy of [by0 + 90, by0 + 1030 - 90]) {
+            out.yatakDrawers.addCylinder([wx - 9, wy, 20], [wx + 9, wy, 20], 20, COL.foot, 12, false);
+            out.yatakDrawers.addBox(wx - 15, wy - 22, 38, 30, 44, 7, COL.hinge, false);
+          }
+        }
+      }
+
+      // Hollow Fixed Baza Sandık (Z=330..600, 30 mm walls, 20 mm floor)
+      const wt = 30, ft = 20, boxH = 270;
+      out.bazaSandik.addBox(bx0, by0, fh, bw, bd, ft, COL.bed_base, true);
+      out.bazaSandik.addBox(bx0, by0, fh + ft, bw, wt, boxH - ft, COL.bed_base, true);
+      out.bazaSandik.addBox(bx0, by1 - wt, fh + ft, bw, wt, boxH - ft, COL.bed_base, true);
+      out.bazaSandik.addBox(bx0, by0 + wt, fh + ft, wt, bd - 2 * wt, boxH - ft, COL.bed_base, true);
+      out.bazaSandik.addBox(bx0 + bw - wt, by0 + wt, fh + ft, wt, bd - 2 * wt, boxH - ft, COL.bed_base, true);
+
+      // Moving Baza Lid (Z=600..630) + Mattress (Z=630..890) + 2 Pillows (Z=890..1010)
+      out.bazaMoving.addBox(bx0, by0, fh + boxH, bw, bd, 30, COL.bed_base, true);
+      if (rm.bed.mattress) out.bazaMoving.addBox(...rm.bed.mattress.box, COL.bed_mattress, true);
+      for (const pil of rm.bed.pillows || []) {
+        out.bazaMoving.addBox(...pil.box, COL.bed_pillow, true);
+      }
+    }
+    return out;
+  }
   function buildKeyboardMesh() {
     const m = new MeshBuilder();
     const [w, d, h] = SPEC.equipment.keyboard.size;
@@ -1435,11 +1166,11 @@
 
   function buildFloorGrid() {
     const m = new MeshBuilder();
-    for (let x = -400; x <= 3000; x += 200) {
-      m.addEdge([x, -300, 0], [x, 1200, 0]);
+    for (let x = -400; x <= 3800; x += 200) {
+      m.addEdge([x, -100, 0], [x, 2800, 0]);
     }
-    for (let y = -300; y <= 1200; y += 200) {
-      m.addEdge([-400, y, 0], [3000, y, 0]);
+    for (let y = -100; y <= 2800; y += 200) {
+      m.addEdge([-400, y, 0], [3800, y, 0]);
     }
     return m;
   }
@@ -1574,6 +1305,9 @@
   const sgSolGrp   = buildLowerDoorMeshes('SolGenis_Kapak_Sol', 'left');
   const sg2SagGrp  = buildLowerDoorMeshes('SolGenis2_Kapak_Sag', 'right');
   const sg2SolGrp  = buildLowerDoorMeshes('SolGenis2_Kapak_Sol', 'left');
+  const karsiSagGrp = buildKarsiDoorMeshes('KarsiPencere_Kapak_Sag', 'right');
+  const karsiSolGrp = buildKarsiDoorMeshes('KarsiPencere_Kapak_Sol', 'left');
+  const roomGrps    = buildRoomMeshes();
 
   const meshes = {
     staticWood:  uploadMesh(buildStaticWoodMesh()),
@@ -1601,6 +1335,27 @@
     sg2SolWood:  uploadMesh(sg2SolGrp.wood),
     sg2SolHw:    uploadMesh(sg2SolGrp.hw),
 
+    karsiSagWood:    uploadMesh(karsiSagGrp.wood),
+    karsiSagHw:      uploadMesh(karsiSagGrp.hw),
+    karsiSolWood:    uploadMesh(karsiSolGrp.wood),
+    karsiSolHw:      uploadMesh(karsiSolGrp.hw),
+    karsiDrawerWood: uploadMesh(buildKarsiDrawerMesh()),
+
+    roomWallBack:    uploadMesh(roomGrps.wallBack),
+    roomWallOpp:     uploadMesh(roomGrps.wallOpp),
+    roomWallRight:   uploadMesh(roomGrps.wallRight),
+    roomWallLeft:    uploadMesh(roomGrps.wallLeft),
+    roomWinFrame:    uploadMesh(roomGrps.winFrame),
+    roomWinGlass:    uploadMesh(roomGrps.winGlass),
+    roomDoor:        uploadMesh(roomGrps.door),
+    roomBaseboard:   uploadMesh(roomGrps.baseboard),
+    timberFrame:     uploadMesh(roomGrps.timberFrame),
+    yatakSideMdf:    uploadMesh(roomGrps.yatakSideMdf),
+    yatakDrawers:    uploadMesh(roomGrps.yatakDrawers),
+    bazaSandik:      uploadMesh(roomGrps.bazaSandik),
+    bazaMoving:      uploadMesh(roomGrps.bazaMoving),
+    barrelBaza:      uploadMesh(buildUnitCylinder(10.0, COL.piston, 14)),
+    rodBaza:         uploadMesh(buildUnitCylinder(5.0,  COL.piston_rod, 12)),
     keyboard:     uploadMesh(buildKeyboardMesh()),
     mouse:        uploadMesh(buildMouseMesh()),
     midiKeyboard: uploadMesh(buildMidiKeyboardMesh()),
@@ -1759,11 +1514,13 @@
     goal: null,
   };
   const CAM_PRESETS = {
-    iso:   { yaw: 0.48,  pitch: 0.30,  dist: 3.85, target: [ 0.00,  0.04,  0.12] },
-    rear:  { yaw: 2.68,  pitch: 0.24,  dist: 2.65, target: [ 0.34, -0.04, -0.18] },
+    iso:   { yaw:  0.48, pitch:  0.30, dist: 3.85, target: [ 0.00,  0.04,  0.12] },
+    rear:  { yaw:  2.68, pitch:  0.24, dist: 2.65, target: [ 0.34, -0.04, -0.18] },
     under: { yaw: -0.44, pitch: -0.03, dist: 1.52, target: [ 0.58, -0.16,  0.08] },
-    midi:  { yaw: 0.46,  pitch: 0.26,  dist: 1.82, target: [-0.68,  0.22,  0.12] },
-    top:   { yaw: 0.00,  pitch: 1.34,  dist: 3.95, target: [ 0.00,  0.05,  0.18] },
+    midi:  { yaw:  0.46, pitch:  0.26, dist: 1.82, target: [-0.68,  0.22,  0.12] },
+    karsi: { yaw: -2.68, pitch:  0.26, dist: 2.75, target: [ 0.82, -0.05,  2.15] },
+    room:  { yaw:  0.66, pitch:  0.48, dist: 5.75, target: [-0.30,  0.08,  1.05] },
+    top:   { yaw:  0.00, pitch:  1.42, dist: 5.60, target: [-0.30,  0.05,  1.05] },
   };
 
   let bgColor = [0.10, 0.12, 0.15];
@@ -1772,6 +1529,7 @@
   let showEdges = true;
   let xrayMode  = false;
   let showEquip = true;
+  let showRoom  = true;
 
   function syncTheme() {
     const isLight = document.documentElement.classList.contains('light') ||
@@ -1793,292 +1551,118 @@
   }
   window.addEventListener('themechange', syncTheme);
 
+  // =========================================================================
+  // 7. ORBIT / PAN / PINCH-ZOOM INTERACTION (MOBILE & DESKTOP)
+  // =========================================================================
+  // Set clean initial full-room framing
+  cam.yaw = -0.58; cam.pitch = 0.46; cam.dist = 5.4; cam.target = [-0.15, 0.72, 1.05];
+
+  const activePointers = new Map();
+  let lastPinchDist = 0, lastMidX = 0, lastMidY = 0;
   let dragMode = null, lastX = 0, lastY = 0;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
+
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: e.button, shift: e.shiftKey });
     cam.goal = null;
-    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
-    lastX = e.clientX; lastY = e.clientY;
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (!dragMode) return;
-    const dx = e.clientX - lastX, dy = e.clientY - lastY;
-    lastX = e.clientX; lastY = e.clientY;
-    if (dragMode === 'orbit') {
-      cam.yaw -= dx * 0.007;
-      cam.pitch = Math.max(-0.48, Math.min(1.48, cam.pitch + dy * 0.007));
-    } else {
-      const s = cam.dist * 0.0014;
-      const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
-      cam.target[0] -= dx * s * rx;
-      cam.target[2] -= dx * s * rz;
-      cam.target[1] += dy * s;
+    if (activePointers.size === 1) {
+      dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      lastX = e.clientX; lastY = e.clientY;
+    } else if (activePointers.size === 2) {
+      dragMode = 'pinch';
+      const [p1, p2] = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      lastMidX = (p1.x + p2.x) / 2; lastMidY = (p1.y + p2.y) / 2;
     }
   });
-  canvas.addEventListener('pointerup', () => { dragMode = null; });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1 && dragMode && dragMode !== 'pinch') {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (dragMode === 'orbit') {
+        cam.yaw -= dx * 0.007;
+        cam.pitch = Math.max(-0.35, Math.min(1.48, cam.pitch + dy * 0.007));
+      } else {
+        const s = cam.dist * 0.0014;
+        const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+        cam.target[0] -= dx * s * rx;
+        cam.target[2] -= dx * s * rz;
+        cam.target[1] += dy * s;
+      }
+    } else if (activePointers.size === 2) {
+      const [p1, p2] = Array.from(activePointers.values());
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      const midX = (p1.x + p2.x) / 2, midY = (p1.y + p2.y) / 2;
+      cam.dist = Math.max(0.8, Math.min(9.5, cam.dist * (lastPinchDist / dist)));
+      const s = cam.dist * 0.0014;
+      const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+      cam.target[0] -= (midX - lastMidX) * s * rx;
+      cam.target[2] -= (midX - lastMidX) * s * rz;
+      cam.target[1] += (midY - lastMidY) * s;
+      lastPinchDist = dist; lastMidX = midX; lastMidY = midY;
+    }
+  });
+
+  const endPtr = e => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1) {
+      const [p] = Array.from(activePointers.values());
+      dragMode = 'orbit'; lastX = p.x; lastY = p.y;
+    } else if (activePointers.size === 0) {
+      dragMode = null;
+    }
+  };
+  canvas.addEventListener('pointerup', endPtr);
+  canvas.addEventListener('pointercancel', endPtr);
+
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     cam.goal = null;
-    cam.dist = Math.max(0.65, Math.min(8.5, cam.dist * (1 + e.deltaY * 0.001)));
+    cam.dist = Math.max(0.8, Math.min(9.5, cam.dist * (1 + e.deltaY * 0.001)));
   }, { passive: false });
 
   // =========================================================================
-  // 8. COLLISION-FREE KINEMATIC SEQUENCER, PRESET MODES & TIMELINE
+  // 8. 7-GROUP INDEPENDENT TOGGLE CONTROLLER + HEPSİ KAPALI (DEFAULT ALL CLOSED)
   // =========================================================================
-  const ease = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
-  const seg = (t, a, b) => ease(Math.max(0, Math.min(1, (t - a) / (b - a))));
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const seg  = (t, a, b) => ease(Math.max(0, Math.min(1, (t - a) / (b - a))));
 
-  const MODE_PRESETS = {
-    closed: { label: 'Tam Kapalı (Düz Beyaz Dolap)',     roofDeg: 0,  ortaDeg: -90, deskDeg: 0,  midiDeg: 0,  lowerDeg: 0,  gearU: 0, midiU: 0, masterEq: 0.0 },
-    open:   { label: 'Tam Açık (Çalışma & MIDI Modu)',   roofDeg: 90, ortaDeg: 0,   deskDeg: 90, midiDeg: 90, lowerDeg: 55, gearU: 1, midiU: 1, masterEq: 1.0 },
-    desk:   { label: 'Sadece Masa Açık (Stabilit Aktif)',roofDeg: 90, ortaDeg: 0,   deskDeg: 90, midiDeg: 0,  lowerDeg: 0,  gearU: 1, midiU: 0, masterEq: null },
-    midi:   { label: 'Sadece MIDI Masa Açık',            roofDeg: 0,  ortaDeg: -90, deskDeg: 0,  midiDeg: 90, lowerDeg: 0,  gearU: 0, midiU: 1, masterEq: null },
-    lower:  { label: 'Alt Dolap Kapakları Açık (5×)',    roofDeg: 0,  ortaDeg: -90, deskDeg: 0,  midiDeg: 0,  lowerDeg: 55, gearU: 0, midiU: 0, masterEq: null },
+  const groups = {
+    masa:     { target: 0, val: 0 },
+    midi:     { target: 0, val: 0 },
+    lower:    { target: 0, val: 0 },
+    karsi:    { target: 0, val: 0 },
+    yatakCek: { target: 0, val: 0 },
+    baza:     { target: 0, val: 0 },
   };
 
-  let masterT = 0.0;
-  let playing = false;
-  let playDir = 1;
-  let manualMode = false;
-  let activeModeKey = 'closed';
-  let state = { roofDeg: 0, ortaDeg: -90, deskDeg: 0, midiDeg: 0, lowerDeg: 0, gearU: 0, midiU: 0 };
-
-  // Waypoint queue for guaranteed sequential preset transitions
-  let transQueue = [];
-  let transFrom = null;
-  let transTo = null;
-  let transProgress = 0;
-  let transDuration = 0.7;
-
-  const STATE_KEYS = ['roofDeg', 'ortaDeg', 'deskDeg', 'midiDeg', 'lowerDeg', 'gearU', 'midiU'];
-  function statesDiffer(a, b) {
-    return STATE_KEYS.some(k => Math.abs(a[k] - b[k]) > 0.005);
-  }
-  function cloneState(s) {
-    const o = {};
-    for (const k of STATE_KEYS) o[k] = s[k];
-    return o;
+  const grpBtns = document.querySelectorAll('.tbtn[data-grp]');
+  function syncButtons() {
+    grpBtns.forEach(b => b.classList.toggle('active', groups[b.dataset.grp].target > 0.5));
   }
 
-  function startPresetTransition(modeKey) {
-    const preset = MODE_PRESETS[modeKey];
-    if (!preset) return;
-    setPlaying(false);
-    manualMode = (preset.masterEq === null);
-    activeModeKey = modeKey;
-    highlightModeBtn(modeKey);
-
-    const tgt = cloneState(preset);
-    let s = cloneState(state);
-    const queue = [];
-
-    // Phase 1: Retract gear before closing doors; raise Stabilit support & roof BEFORE dropping main desk!
-    const s1 = cloneState(s);
-    if (tgt.deskDeg < 85 && s.gearU > 0.01) s1.gearU = 0;
-    if (tgt.midiDeg < 85 && s.midiU > 0.01) s1.midiU = 0;
-    if (tgt.deskDeg > 5 && (s.ortaDeg < -1 || s.roofDeg < tgt.roofDeg - 1)) {
-      s1.ortaDeg = tgt.ortaDeg;
-      s1.roofDeg = tgt.roofDeg;
-    }
-    if (statesDiffer(s, s1)) { queue.push(s1); s = s1; }
-
-    // Phase 2: Move flaps & lower doors (Stabilit stays locked horizontal while desk closes!)
-    const s2 = cloneState(s);
-    s2.deskDeg  = tgt.deskDeg;
-    s2.midiDeg  = tgt.midiDeg;
-    s2.lowerDeg = tgt.lowerDeg;
-    if (s.deskDeg <= 5 && tgt.deskDeg <= 5) {
-      s2.roofDeg = tgt.roofDeg;
-      s2.ortaDeg = tgt.ortaDeg;
-    }
-    if (statesDiffer(s, s2)) { queue.push(s2); s = s2; }
-
-    // Phase 3: Fold Stabilit & close roof after desk is lifted; deploy KB/mouse/MIDI onto open flaps
-    if (statesDiffer(s, tgt)) { queue.push(tgt); }
-
-    transQueue = queue;
-    transFrom = null;
-    transTo = null;
-    if (queue.length === 0) {
-      if (preset.masterEq !== null) masterT = preset.masterEq;
-      syncControlsUI();
-    }
-  }
-
-  const elMaster   = document.getElementById('master-slider');
-  const elPct      = document.getElementById('pct-readout');
-  const elStage    = document.getElementById('stage-label');
-  const elPlay     = document.getElementById('btn-play');
-  const elLoop     = document.getElementById('chk-loop');
-  const elSpeed    = document.getElementById('sel-speed');
-  const slRoof     = document.getElementById('sl-roof');
-  const slDesk     = document.getElementById('sl-desk');
-  const slOrta     = document.getElementById('sl-orta');
-  const slMidi     = document.getElementById('sl-midi');
-  const slLower    = document.getElementById('sl-lower');
-  const slGear     = document.getElementById('sl-gear');
-  const slMidiKb   = document.getElementById('sl-midi-kb');
-  const modeBtns   = document.querySelectorAll('.mode-btn');
-
-  function highlightModeBtn(key) {
-    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === key));
-  }
-
-  function applyMasterT(t) {
-    masterT = Math.max(0, Math.min(1, t));
-    // Guaranteed collision-free 5-stage sequence:
-    // 1 (0.00..0.20): Roof rises (0->90°) + Orta Stabilit support rises (-90->0°) BEFORE desk lowers!
-    // 2 (0.20..0.48): Main desk lowers (0->-90°) + dual telescopic pistons + dual Ø3mm steel stays
-    // 3 (0.48..0.68): MIDI desk lowers (0->-90°) + dual symmetric MIDI Ø3mm steel stays
-    // 4 (0.68..0.84): 5x Lower cabinet doors swing open (0->±55°)
-    // 5 (0.84..1.00): Keyboard, mouse & 106 cm MIDI keyboard glide to play/typing spots
-    const s1 = seg(masterT, 0.00, 0.20);
-    state.roofDeg  = 90.0 * s1;
-    state.ortaDeg  = -90.0 + 90.0 * s1;
-    state.deskDeg  = 90.0 * seg(masterT, 0.20, 0.48);
-    state.midiDeg  = 90.0 * seg(masterT, 0.48, 0.68);
-    state.lowerDeg = 55.0 * seg(masterT, 0.68, 0.84);
-    const s5 = seg(masterT, 0.84, 1.00);
-    state.gearU    = s5;
-    state.midiU    = s5;
-
-    activeModeKey = masterT <= 0.005 ? 'closed' : (masterT >= 0.995 ? 'open' : null);
-    highlightModeBtn(activeModeKey);
-    syncControlsUI();
-  }
-
-  function syncControlsUI() {
-    elMaster.value = Math.round(masterT * 1000);
-    elPct.textContent = `${Math.round(masterT * 100)}%`;
-
-    slRoof.value   = Math.round(state.roofDeg);
-    slDesk.value   = Math.round(state.deskDeg);
-    slOrta.value   = Math.round(state.ortaDeg);
-    slMidi.value   = Math.round(state.midiDeg);
-    slLower.value  = Math.round(state.lowerDeg);
-    slGear.value   = Math.round(state.gearU * 100);
-    slMidiKb.value = Math.round(state.midiU * 100);
-
-    const roofTxt  = `${Math.round(state.roofDeg)}°`;
-    const deskTxt  = state.deskDeg < 0.5 ? '0°' : `-${Math.round(state.deskDeg)}°`;
-    const ortaRound = Math.round(state.ortaDeg);
-    const ortaTxt  = ortaRound >= -1 ? '0° (Açık)' : (ortaRound <= -89 ? '-90° (Katlı)' : `${ortaRound}°`);
-    const midiTxt  = state.midiDeg < 0.5 ? '0°' : `-${Math.round(state.midiDeg)}°`;
-    const lowerTxt = `${Math.round(state.lowerDeg)}°`;
-
-    document.getElementById('val-roof').textContent    = roofTxt;
-    document.getElementById('val-desk').textContent    = deskTxt;
-    document.getElementById('val-orta').textContent    = ortaTxt;
-    document.getElementById('val-midi').textContent    = midiTxt;
-    document.getElementById('val-lower').textContent   = lowerTxt;
-    document.getElementById('val-gear').textContent    = state.gearU < 0.05 ? 'İçeride' : (state.gearU > 0.95 ? 'Masa' : 'Kayıyor');
-    document.getElementById('val-midi-kb').textContent = state.midiU < 0.05 ? 'Park (İç)' : (state.midiU > 0.95 ? 'Önde' : 'Kayıyor');
-
-    document.getElementById('hud-roof').textContent  = roofTxt;
-    document.getElementById('hud-desk').textContent  = deskTxt;
-    document.getElementById('hud-orta').textContent  = `${ortaRound}°`;
-    document.getElementById('hud-midi').textContent  = midiTxt;
-    document.getElementById('hud-lower').textContent = lowerTxt;
-
-    if (transTo || transQueue.length > 0) {
-      elStage.textContent = activeModeKey ? `Geçiş: ${MODE_PRESETS[activeModeKey].label}` : 'Sıralı Geçiş...';
-    } else if (activeModeKey && MODE_PRESETS[activeModeKey]) {
-      elStage.textContent = MODE_PRESETS[activeModeKey].label;
-    } else if (manualMode) {
-      elStage.textContent = 'Bireysel Manuel Kontrol';
-    } else if (masterT <= 0.005) {
-      elStage.textContent = 'Tam Kapalı (Düz Beyaz Dolap)';
-    } else if (masterT < 0.20) {
-      elStage.textContent = '1/5 · Tavan & Orta Stabilit Destek';
-    } else if (masterT < 0.48) {
-      elStage.textContent = '2/5 · Ana Masa, Çift Piston & Çelik Tel';
-    } else if (masterT < 0.68) {
-      elStage.textContent = '3/5 · MIDI Masa & Çift Çelik Tel';
-    } else if (masterT < 0.84) {
-      elStage.textContent = '4/5 · 5× Alt Dolap Kapakları';
-    } else if (masterT < 0.995) {
-      elStage.textContent = '5/5 · Klavye, Fare & MIDI Yerleşimi';
-    } else {
-      elStage.textContent = 'Tam Açık (Çalışma & MIDI Modu)';
-    }
-  }
-
-  function setPlaying(p) {
-    playing = p;
-    elPlay.textContent = playing ? '⏸ Duraklat' : '▶ Oynat';
-  }
-
-  // Wire UI Events
-  modeBtns.forEach(btn => {
-    btn.addEventListener('click', () => startPresetTransition(btn.dataset.mode));
-  });
-
-  elMaster.addEventListener('input', () => {
-    transQueue = []; transTo = null;
-    manualMode = false;
-    setPlaying(false);
-    applyMasterT(Number(elMaster.value) / 1000);
-  });
-
-  elPlay.addEventListener('click', () => {
-    transQueue = []; transTo = null;
-    manualMode = false;
-    if (!playing) {
-      if (masterT >= 0.99) playDir = -1;
-      else if (masterT <= 0.01) playDir = 1;
-    }
-    setPlaying(!playing);
-  });
-
-  document.getElementById('btn-sync').addEventListener('click', () => {
-    transQueue = []; transTo = null;
-    manualMode = false;
-    applyMasterT(masterT);
-  });
-
-  const onManual = () => {
-    transQueue = []; transTo = null;
-    manualMode = true;
-    activeModeKey = null;
-    highlightModeBtn(null);
-    setPlaying(false);
-    state.roofDeg  = Number(slRoof.value);
-    state.deskDeg  = Number(slDesk.value);
-    state.ortaDeg  = Number(slOrta.value);
-    state.midiDeg  = Number(slMidi.value);
-    state.lowerDeg = Number(slLower.value);
-    state.gearU    = Number(slGear.value) / 100;
-    state.midiU    = Number(slMidiKb.value) / 100;
-    syncControlsUI();
-  };
-  [slRoof, slDesk, slOrta, slMidi, slLower, slGear, slMidiKb].forEach(el => el.addEventListener('input', onManual));
-
-  document.querySelectorAll('.cam-btn').forEach(btn => {
+  grpBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      const p = CAM_PRESETS[btn.dataset.cam];
-      if (!p) return;
-      cam.goal = { yaw: p.yaw, pitch: p.pitch, dist: p.dist, target: [...p.target] };
+      const k = btn.dataset.grp;
+      const next = groups[k].target > 0.5 ? 0 : 1;
+      groups[k].target = next;
+      // Mutual exclusion: Alt Dolap <-> Yatak Çekmece (zero clash at 1036 mm pull!)
+      if (k === 'lower' && next === 1)    groups.yatakCek.target = 0;
+      if (k === 'yatakCek' && next === 1) groups.lower.target = 0;
+      syncButtons();
     });
   });
 
-  const btnEdges = document.getElementById('btn-edges');
-  btnEdges.addEventListener('click', () => {
-    showEdges = !showEdges;
-    btnEdges.classList.toggle('active', showEdges);
+  document.getElementById('btn-all-closed').addEventListener('click', () => {
+    for (const k of Object.keys(groups)) groups[k].target = 0;
+    syncButtons();
   });
-  const btnXray = document.getElementById('btn-xray');
-  btnXray.addEventListener('click', () => {
-    xrayMode = !xrayMode;
-    btnXray.classList.toggle('active', xrayMode);
-  });
-  const btnEquip = document.getElementById('btn-equip');
-  btnEquip.addEventListener('click', () => {
-    showEquip = !showEquip;
-    btnEquip.classList.toggle('active', showEquip);
-  });
+  syncButtons();
 
-  // Helper: Map unit Z primitive [0..1] onto 3D CAD segment p0 -> p1
   function mat4AlignSegment(p0, p1) {
     const dx = p1[0]-p0[0], dy = p1[1]-p0[1], dz = p1[2]-p0[2];
     const len = Math.hypot(dx, dy, dz) || 1;
@@ -2096,7 +1680,7 @@
   }
 
   // =========================================================================
-  // 9. RENDER LOOP (60 FPS, OPAQUE HARDWARE/EQUIP + OPTIONAL X-RAY WOOD PASS)
+  // 9. RENDER LOOP (60 FPS, FULL-VIEWPORT CLEAN MOBILE 3D)
   // =========================================================================
   const uSolid = {
     proj:   gl.getUniformLocation(progSolid, 'uProj'),
@@ -2145,16 +1729,13 @@
     const pRodStart  = [pWall[0]+dir[0]*Math.max(0, bLen - 22), pWall[1]+dir[1]*Math.max(0, bLen - 22), pWall[2]+dir[2]*Math.max(0, bLen - 22)];
     drawItem(barrelMesh, mat4AlignSegment(pWall, pBarrelEnd), proj, view, eye, false, 1.0);
     drawItem(rodMesh,    mat4AlignSegment(pRodStart, pDoor),  proj, view, eye, false, 1.0);
-    return pDist;
   }
 
   function drawStayCable(stayData, mDoor, openDegAbs, proj, view, eye) {
     const pts = computeStayPoints(stayData, mDoor, openDegAbs);
     for (let i = 0; i < pts.length - 1; i++) {
       drawItem(meshes.wireSeg, mat4AlignSegment(pts[i], pts[i+1]), proj, view, eye, false, 1.0);
-      if (i > 0) {
-        drawItem(meshes.wireJoint, mat4Translate(pts[i][0], pts[i][1], pts[i][2]), proj, view, eye, false, 1.0);
-      }
+      if (i > 0) drawItem(meshes.wireJoint, mat4Translate(pts[i][0], pts[i][1], pts[i][2]), proj, view, eye, false, 1.0);
     }
   }
 
@@ -2164,87 +1745,56 @@
       const a = smooth[i], b = smooth[i + 1];
       if (Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]) < 1e-3) continue;
       drawItem(segMesh, mat4AlignSegment(a, b), proj, view, eye, false, 1.0);
-      if (i > 0) {
-        drawItem(jointMesh, mat4Translate(a[0], a[1], a[2]), proj, view, eye, false, 1.0);
-      }
+      if (i > 0) drawItem(jointMesh, mat4Translate(a[0], a[1], a[2]), proj, view, eye, false, 1.0);
     }
   }
 
   let prevTime = performance.now();
-  let holdTimer = 0;
-
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w; canvas.height = h;
-    }
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h);
     return w / h;
   }
+
+  const BAZA_K = SPEC.baza_kinematics || { open_deg: 35.0, pivot_mm: [3670, 2105, 600], axis: [0, 1, 0], scissor_shift_x_mm: -220, scissor_shift_z_mm: 5 };
 
   function frame(now) {
     const dt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
 
-    // 1. Preset waypoint transitions (guaranteed collision-free sequence)
-    if (!transTo && transQueue.length > 0) {
-      transFrom = cloneState(state);
-      transTo = transQueue.shift();
-      transProgress = 0;
-      const maxDelta = Math.max(
-        Math.abs(transTo.roofDeg - transFrom.roofDeg) / 90,
-        Math.abs(transTo.ortaDeg - transFrom.ortaDeg) / 90,
-        Math.abs(transTo.deskDeg - transFrom.deskDeg) / 90,
-        Math.abs(transTo.midiDeg - transFrom.midiDeg) / 90,
-        Math.abs(transTo.lowerDeg - transFrom.lowerDeg) / 55,
-        Math.abs(transTo.gearU - transFrom.gearU),
-        Math.abs(transTo.midiU - transFrom.midiU)
-      );
-      transDuration = Math.max(0.32, 0.72 * maxDelta) / Number(elSpeed.value);
-    }
-    if (transTo) {
-      transProgress += dt / transDuration;
-      const e = ease(Math.min(1, transProgress));
-      for (const k of STATE_KEYS) {
-        state[k] = transFrom[k] + (transTo[k] - transFrom[k]) * e;
-      }
-      if (transProgress >= 1) {
-        state = cloneState(transTo);
-        transTo = null;
-        if (transQueue.length === 0 && activeModeKey && MODE_PRESETS[activeModeKey].masterEq !== null) {
-          masterT = MODE_PRESETS[activeModeKey].masterEq;
-        }
-      }
-      syncControlsUI();
-    } else if (playing && !manualMode) {
-      // 2. Master timeline playback
-      if (holdTimer > 0) {
-        holdTimer -= dt;
+    // Smoothly step each of the 7 independent groups toward its target (0 or 1)
+    const stepSpeed = 1.45; // ~0.7 s smooth full transition
+    for (const k of Object.keys(groups)) {
+      const g = groups[k];
+      if (Math.abs(g.target - g.val) > 0.0005) {
+        const dir = g.target > g.val ? 1 : -1;
+        g.val = Math.max(0, Math.min(1, g.val + dir * dt * stepSpeed));
       } else {
-        const speed = Number(elSpeed.value) * 0.18;
-        masterT += playDir * dt * speed;
-        if (masterT <= 0) {
-          masterT = 0;
-          if (elLoop.checked) { playDir = 1; holdTimer = 1.0; } else { setPlaying(false); }
-        } else if (masterT >= 1) {
-          masterT = 1;
-          if (elLoop.checked) { playDir = -1; holdTimer = 1.0; } else { setPlaying(false); }
-        }
-        applyMasterT(masterT);
+        g.val = g.target;
       }
     }
 
-    // Smooth camera preset transition
-    if (cam.goal) {
-      const k = Math.min(1, dt * 8);
-      cam.yaw   += (cam.goal.yaw - cam.yaw) * k;
-      cam.pitch += (cam.goal.pitch - cam.pitch) * k;
-      cam.dist  += (cam.goal.dist - cam.dist) * k;
-      for (let i = 0; i < 3; i++) cam.target[i] += (cam.goal.target[i] - cam.target[i]) * k;
-      if (Math.abs(cam.goal.yaw - cam.yaw) < 0.002 && Math.abs(cam.goal.dist - cam.dist) < 0.005) cam.goal = null;
-    }
+    // Derived collision-free kinematic parameters from the 7 group progress values
+    const mT = groups.masa.val;
+    const roofDeg    = 90.0 * seg(mT, 0.00, 0.30);
+    const ortaDeg    = -90.0 + 90.0 * seg(mT, 0.00, 0.30);
+    const deskDeg    = 90.0 * seg(mT, 0.25, 0.78);
+    const gearU      = seg(mT, 0.76, 1.00);
+
+    const midiT      = groups.midi.val;
+    const midiDeg    = 90.0 * seg(midiT, 0.00, 0.72);
+    const midiU      = seg(midiT, 0.70, 1.00);
+
+    const lowerDeg   = 55.0 * ease(groups.lower.val);
+    const karsiFrac  = ease(groups.karsi.val);
+    const karsiDeg   = 55.0 * karsiFrac;
+    const drawerMm   = 240.0 * karsiFrac;
+    const yatakCekMm = 1036.0 * ease(groups.yatakCek.val);
+    const bazaFrac   = ease(groups.baza.val);
+    const kapiDeg    = SPEC.room && SPEC.room.door ? SPEC.room.door.open_deg : 98.6;
 
     const aspect = resize();
     gl.enable(gl.DEPTH_TEST);
@@ -2263,7 +1813,7 @@
     const proj = mat4Perspective(38 * Math.PI / 180, aspect, 0.05, 45.0);
     const view = mat4LookAt(eye, cam.target, [0, 1, 0]);
 
-    // 1. Subtle floor reference grid
+    // Floor grid
     gl.useProgram(progLine);
     gl.uniformMatrix4fv(uLine.proj, false, proj);
     gl.uniformMatrix4fv(uLine.view, false, view);
@@ -2272,146 +1822,143 @@
     gl.bindVertexArray(meshes.grid.edgeVao);
     gl.drawArrays(gl.LINES, 0, meshes.grid.edgeCount);
 
-    // Compute exact kinematic transforms from SPEC.kinematics
     const I = mat4Identity();
     const K = SPEC.kinematics;
-    const mRoof   = mat4RotateAroundPivot(K.ust_tavan.pivot,            K.ust_tavan.axis,            state.roofDeg);
-    const mDesk   = mat4RotateAroundPivot(K.masa_kapak.pivot,           K.masa_kapak.axis,          -state.deskDeg);
-    const mMidi   = mat4RotateAroundPivot(K.midi_masa_kapak.pivot,      K.midi_masa_kapak.axis,     -state.midiDeg);
-    const mMidiH  = mat4RotateAroundPivot([0, 299.0, 769.5],            [1, 0, 0],                  -state.midiDeg);
-    const mOrta   = mat4RotateAroundPivot(K.orta_destek_raf.pivot,      K.orta_destek_raf.axis,      state.ortaDeg);
-    const mSagAlt = mat4RotateAroundPivot(K.sag_alt_kapak.pivot,        K.sag_alt_kapak.axis,        state.lowerDeg);
-    const mSgSag  = mat4RotateAroundPivot(K.sol_genis_kapak_sag.pivot,  K.sol_genis_kapak_sag.axis,  state.lowerDeg);
-    const mSgSol  = mat4RotateAroundPivot(K.sol_genis_kapak_sol.pivot,  K.sol_genis_kapak_sol.axis, -state.lowerDeg);
-    const mSg2Sag = mat4RotateAroundPivot(K.sol_genis2_kapak_sag.pivot, K.sol_genis2_kapak_sag.axis, state.lowerDeg);
-    const mSg2Sol = mat4RotateAroundPivot(K.sol_genis2_kapak_sol.pivot, K.sol_genis2_kapak_sol.axis,-state.lowerDeg);
+    const mRoof   = mat4RotateAroundPivot(K.ust_tavan.pivot,            K.ust_tavan.axis,            roofDeg);
+    const mDesk   = mat4RotateAroundPivot(K.masa_kapak.pivot,           K.masa_kapak.axis,          -deskDeg);
+    const mMidi   = mat4RotateAroundPivot(K.midi_masa_kapak.pivot,      K.midi_masa_kapak.axis,     -midiDeg);
+    const mMidiH  = mat4RotateAroundPivot([0, D_CARCASS + 1.0, 769.5],  [1, 0, 0],                  -midiDeg);
+    const mOrta   = mat4RotateAroundPivot(K.orta_destek_raf.pivot,      K.orta_destek_raf.axis,      ortaDeg);
+    const mSagAlt = mat4RotateAroundPivot(K.sag_alt_kapak.pivot,        K.sag_alt_kapak.axis,        lowerDeg);
+    const mSgSag  = mat4RotateAroundPivot(K.sol_genis_kapak_sag.pivot,  K.sol_genis_kapak_sag.axis,  lowerDeg);
+    const mSgSol  = mat4RotateAroundPivot(K.sol_genis_kapak_sol.pivot,  K.sol_genis_kapak_sol.axis, -lowerDeg);
+    const mSg2Sag = mat4RotateAroundPivot(K.sol_genis2_kapak_sag.pivot, K.sol_genis2_kapak_sag.axis, lowerDeg);
+    const mSg2Sol = mat4RotateAroundPivot(K.sol_genis2_kapak_sol.pivot, K.sol_genis2_kapak_sol.axis,-lowerDeg);
+    const mKarsiSag = mat4RotateAroundPivot(K.karsi_pencere_kapak_sag.pivot, K.karsi_pencere_kapak_sag.axis, -karsiDeg);
+    const mKarsiSol = mat4RotateAroundPivot(K.karsi_pencere_kapak_sol.pivot, K.karsi_pencere_kapak_sol.axis,  karsiDeg);
+    const mKarsiDrawer = mat4Translate(0, -drawerMm, 0);
+    const mYatakDrawers = mat4Translate(0, -yatakCekMm, 0);
+    const mBaza = mat4Mul(
+      mat4Translate(bazaFrac * BAZA_K.scissor_shift_x_mm, 0, bazaFrac * BAZA_K.scissor_shift_z_mm),
+      mat4RotateAroundPivot(BAZA_K.pivot_mm, BAZA_K.axis, bazaFrac * BAZA_K.open_deg)
+    );
 
-    const woodItems = [
-      [meshes.staticWood, I],
-      [meshes.roofWood,   mRoof],
-      [meshes.deskWood,   mDesk],
-      [meshes.midiWood,   mMidi],
-      [meshes.ortaWood,   mOrta],
-      [meshes.sagAltWood, mSagAlt],
-      [meshes.sgSagWood,  mSgSag],
-      [meshes.sgSolWood,  mSgSol],
-      [meshes.sg2SagWood, mSg2Sag],
-      [meshes.sg2SolWood, mSg2Sol],
-    ];
+    // 1. Half-Height Room Architecture (129 cm cutaway with smart camera-side auto-hide) + Door + Under-Bed Frame + Baza
+    if (SPEC.room) {
+      const camCadX = HALF_W - eye[0] * 1000.0;
+      const camCadY = eye[2] * 1000.0 + 300.0;
+      if (camCadY > 10.0)   drawItem(meshes.roomWallBack, I, proj, view, eye, true, 1.0);
+      if (camCadY < 2740.0) drawItem(meshes.roomWallOpp,  I, proj, view, eye, true, 1.0);
+      if (camCadX > -320.0) {
+        drawItem(meshes.roomWallRight, I, proj, view, eye, true, 1.0);
+        drawItem(meshes.roomWinFrame,  I, proj, view, eye, true, 1.0);
+        drawItem(meshes.roomWinGlass,  I, proj, view, eye, false, 0.45);
+      }
+      if (camCadX < 3660.0) {
+        drawItem(meshes.roomWallLeft, I, proj, view, eye, true, 1.0);
+      }
+      if (SPEC.room.door) {
+        const mRoomDoor = mat4RotateAroundPivot(SPEC.room.door.hinge_pivot_mm, [0, 0, 1], kapiDeg);
+        drawItem(meshes.roomDoor, mRoomDoor, proj, view, eye, true, 1.0);
+      }
+      drawItem(meshes.roomBaseboard, I, proj, view, eye, true, 1.0);
+      drawItem(meshes.timberFrame,   I, proj, view, eye, true, 1.0);
+      drawItem(meshes.yatakSideMdf,  I, proj, view, eye, true, 1.0);
+      drawItem(meshes.yatakDrawers,  mYatakDrawers, proj, view, eye, true, 1.0);
+      drawItem(meshes.bazaSandik,    I, proj, view, eye, true, 1.0);
+      drawItem(meshes.bazaMoving,    mBaza, proj, view, eye, true, 1.0);
 
-    // If NOT in X-Ray mode, draw opaque wood first so depth buffer occludes interior cleanly
-    if (!xrayMode) {
-      for (const [mesh, mat] of woodItems) {
-        drawItem(mesh, mat, proj, view, eye, true, 1.0);
+      // 2 Dynamic Baza Gas Pistons (visible as baza opens 0..35 deg)
+      for (const py of [1530, 2680]) {
+        const pBox = [2850, py, 440];
+        const pLidOpen = transformPoint(mBaza, [2550, py, 588]);
+        const pLidClosed = [2550, py, 560];
+        const pLid = bazaFrac > 0.02 ? pLidOpen : pLidClosed;
+        const pDist = Math.hypot(pLid[0]-pBox[0], pLid[1]-pBox[1], pLid[2]-pBox[2]) || 1;
+        const dir = [(pLid[0]-pBox[0])/pDist, (pLid[1]-pBox[1])/pDist, (pLid[2]-pBox[2])/pDist];
+        const pMid = [pBox[0]+dir[0]*pDist*0.48, pBox[1]+dir[1]*pDist*0.48, pBox[2]+dir[2]*pDist*0.48];
+        drawItem(meshes.barrelBaza, mat4AlignSegment(pBox, pMid), proj, view, eye, false, 1.0);
+        drawItem(meshes.rodBaza,    mat4AlignSegment(pBox, pLid), proj, view, eye, false, 1.0);
       }
     }
 
-    // 2. Always-opaque Hardware (20 feet, 16 cup + 3 compact hinges, 4 magnets, 2 L-adapters, 2 Stabilit)
-    drawItem(meshes.staticHw,   I,       proj, view, eye, true, 1.0);
-    drawItem(meshes.roofHw,     mRoof,   proj, view, eye, false, 1.0);
-    drawItem(meshes.deskHw,     mDesk,   proj, view, eye, false, 1.0);
-    drawItem(meshes.midiHw,     mMidi,   proj, view, eye, false, 1.0);
-    drawItem(meshes.midiCompact,mMidiH,  proj, view, eye, false, 1.0);
-    drawItem(meshes.ortaHw,     mOrta,   proj, view, eye, true, 1.0);
-    drawItem(meshes.sagAltHw,   mSagAlt, proj, view, eye, false, 1.0);
-    drawItem(meshes.sgSagHw,    mSgSag,  proj, view, eye, false, 1.0);
-    drawItem(meshes.sgSolHw,    mSgSol,  proj, view, eye, false, 1.0);
-    drawItem(meshes.sg2SagHw,   mSg2Sag, proj, view, eye, false, 1.0);
-    drawItem(meshes.sg2SolHw,   mSg2Sol, proj, view, eye, false, 1.0);
+    // 2. Wood Panels (Cabinets & Karsi_Unite)
+    const woodItems = [
+      [meshes.staticWood,      I],
+      [meshes.roofWood,        mRoof],
+      [meshes.deskWood,        mDesk],
+      [meshes.midiWood,        mMidi],
+      [meshes.ortaWood,        mOrta],
+      [meshes.sagAltWood,      mSagAlt],
+      [meshes.sgSagWood,       mSgSag],
+      [meshes.sgSolWood,       mSgSol],
+      [meshes.sg2SagWood,      mSg2Sag],
+      [meshes.sg2SolWood,      mSg2Sol],
+      [meshes.karsiSagWood,    mKarsiSag],
+      [meshes.karsiSolWood,    mKarsiSol],
+      [meshes.karsiDrawerWood, mKarsiDrawer],
+    ];
+    for (const [mesh, mat] of woodItems) drawItem(mesh, mat, proj, view, eye, true, 1.0);
 
-    // 2b. Dynamic Diagonal Sliding Struts for 2x Bauhaus 20690733 Stabilit Consoles
-    const ortaOpenFrac = Math.max(0, Math.min(1, (state.ortaDeg + 90.0) / 90.0));
-    const strutSlideY = 299.0 + (478.0 - 299.0) * ortaOpenFrac;
+    // 3. Hardware, Stabilit Struts, Pistons & Steel Stays
+    drawItem(meshes.staticHw,   I,         proj, view, eye, true, 1.0);
+    drawItem(meshes.roofHw,     mRoof,     proj, view, eye, false, 1.0);
+    drawItem(meshes.deskHw,     mDesk,     proj, view, eye, false, 1.0);
+    drawItem(meshes.midiHw,     mMidi,     proj, view, eye, false, 1.0);
+    drawItem(meshes.midiCompact,mMidiH,    proj, view, eye, false, 1.0);
+    drawItem(meshes.ortaHw,     mOrta,     proj, view, eye, true, 1.0);
+    drawItem(meshes.sagAltHw,   mSagAlt,   proj, view, eye, false, 1.0);
+    drawItem(meshes.sgSagHw,    mSgSag,    proj, view, eye, false, 1.0);
+    drawItem(meshes.sgSolHw,    mSgSol,    proj, view, eye, false, 1.0);
+    drawItem(meshes.sg2SagHw,   mSg2Sag,   proj, view, eye, false, 1.0);
+    drawItem(meshes.sg2SolHw,   mSg2Sol,   proj, view, eye, false, 1.0);
+    drawItem(meshes.karsiSagHw, mKarsiSag, proj, view, eye, false, 1.0);
+    drawItem(meshes.karsiSolHw, mKarsiSol, proj, view, eye, false, 1.0);
+
+    const ortaOpenFrac = Math.max(0, Math.min(1, (ortaDeg + 90.0) / 90.0));
+    const strutSlideY = (D_CARCASS + 1.0) + ((D_CARCASS + 180.0) - (D_CARCASS + 1.0)) * ortaOpenFrac;
     for (const sc of SPEC.orta_destek.stabilit_consoles) {
       const cx = (sc.x_range[0] + sc.x_range[1]) / 2.0;
-      const pLo = [cx, 278.0, 548.0];
+      const pLo = [cx, sc.y_mount + 10.0, 548.0];
       const pHi = transformPoint(mOrta, [cx, strutSlideY, 716.0]);
       drawItem(meshes.stabilitBar, mat4AlignSegment(pLo, pHi), proj, view, eye, false, 1.0);
     }
 
-    // 2c. 2x Real-Time Dynamic Telescopic Pistons (Main Right + Main Left; MIDI is cable-only)
-    const mainPistonLen = drawPiston(SPEC.pistons[0], mDesk, meshes.barrelMain, meshes.rodMain, proj, view, eye);
+    drawPiston(SPEC.pistons[0], mDesk, meshes.barrelMain, meshes.rodMain, proj, view, eye);
     drawPiston(SPEC.pistons[1], mDesk, meshes.barrelMain, meshes.rodMain, proj, view, eye);
-    document.getElementById('hud-piston').textContent = `${Math.round(mainPistonLen)} mm`;
+    for (const st of mainStays) drawStayCable(st, mDesk, deskDeg, proj, view, eye);
+    for (const st of midiStays) drawStayCable(st, mMidi, midiDeg, proj, view, eye);
 
-    // 2d. 4x Dynamic Ø3 mm Steel Support Stay Cables (Taut Straight Open <-> Realistic Sagging Loop Closed)
-    for (const st of mainStays) {
-      drawStayCable(st, mDesk, state.deskDeg, proj, view, eye);
+    // 4. Equipment & Dynamic Cables
+    drawItem(meshes.staticEquip, I, proj, view, eye, false, 1.0);
+    drawItem(meshes.destek3Priz, mOrta, proj, view, eye, true, 1.0);
+    drawDynamicCable(computeDestek3CordPoints(mOrta), SPEC.destek3_priz.cord_open.bend_r, meshes.cableD3Seg, meshes.cableD3Joint, proj, view, eye);
+
+    const kbStow = SPEC.equipment.keyboard.stow_pos, kbOpen = SPEC.equipment.keyboard.open_pos;
+    let kx, ky, kz;
+    if (gearU < 0.5) {
+      const q = ease(gearU * 2);
+      kx = kbStow[0]; ky = kbStow[1] + (kbOpen[1] - kbStow[1]) * q; kz = kbStow[2] + 24.0 * Math.sin(q * Math.PI);
+    } else {
+      const q = ease((gearU - 0.5) * 2);
+      kx = kbStow[0] + (kbOpen[0] - kbStow[0]) * q; ky = kbOpen[1]; kz = kbOpen[2];
     }
-    for (const st of midiStays) {
-      drawStayCable(st, mMidi, state.midiDeg, proj, view, eye);
-    }
+    const msStow = SPEC.equipment.mouse.stow_pos, msOpen = SPEC.equipment.mouse.open_pos;
+    const mx = msStow[0] + (msOpen[0] - msStow[0]) * gearU;
+    const my = msStow[1] + (msOpen[1] - msStow[1]) * gearU;
+    drawItem(meshes.keyboard, mat4Translate(kx, ky, kz), proj, view, eye, false, 1.0);
+    drawItem(meshes.mouse,    mat4Translate(mx, my, msStow[2]), proj, view, eye, false, 1.0);
+    drawDynamicCable(computeKeyboardCablePoints(kx, ky, kz, gearU), SPEC.keyboard_mouse_cables.open.Ref_Kablo_Klavye.bend_r, meshes.cablePeriphSeg, meshes.cablePeriphJoint, proj, view, eye);
+    drawDynamicCable(computeMouseCablePoints(mx, my, msStow[2]), SPEC.keyboard_mouse_cables.open.Ref_Kablo_Fare.bend_r, meshes.cablePeriphSeg, meshes.cablePeriphJoint, proj, view, eye);
 
-    // 3. Equipment & Cables (toggleable via Ekipman button)
-    if (showEquip) {
-      drawItem(meshes.staticEquip, I, proj, view, eye, false, 1.0);
-
-      // Under-shelf 3-socket power strip (rotates rigidly with Orta_Destek_Rafi) + 1.0 m dynamic corridor cord
-      drawItem(meshes.destek3Priz, mOrta, proj, view, eye, true, 1.0);
-      drawDynamicCable(
-        computeDestek3CordPoints(mOrta),
-        SPEC.destek3_priz.cord_open.bend_r,
-        meshes.cableD3Seg, meshes.cableD3Joint, proj, view, eye
-      );
-
-      // Keyboard 2-Phase Stow/Deploy Path (X=900,Y=55 <-> X=480,Y=580, zero monitor/hinge clash)
-      const kbStow = SPEC.equipment.keyboard.stow_pos;
-      const kbOpen = SPEC.equipment.keyboard.open_pos;
-      const u = state.gearU;
-      let kx, ky, kz;
-      if (u < 0.5) {
-        const q = ease(u * 2);
-        kx = kbStow[0];
-        ky = kbStow[1] + (kbOpen[1] - kbStow[1]) * q;
-        kz = kbStow[2] + 24.0 * Math.sin(q * Math.PI);
-      } else {
-        const q = ease((u - 0.5) * 2);
-        kx = kbStow[0] + (kbOpen[0] - kbStow[0]) * q;
-        ky = kbOpen[1];
-        kz = kbOpen[2];
-      }
-      const msStow = SPEC.equipment.mouse.stow_pos;
-      const msOpen = SPEC.equipment.mouse.open_pos;
-      const mx = msStow[0] + (msOpen[0] - msStow[0]) * u;
-      const my = msStow[1] + (msOpen[1] - msStow[1]) * u;
-      drawItem(meshes.keyboard, mat4Translate(kx, ky, kz), proj, view, eye, false, 1.0);
-      drawItem(meshes.mouse,    mat4Translate(mx, my, msStow[2]), proj, view, eye, false, 1.0);
-
-      // Dynamic white keyboard & mouse cables routed through aligned 60×24 R10 front slot to PC rear
-      drawDynamicCable(
-        computeKeyboardCablePoints(kx, ky, kz, u),
-        SPEC.keyboard_mouse_cables.open.Ref_Kablo_Klavye.bend_r,
-        meshes.cablePeriphSeg, meshes.cablePeriphJoint, proj, view, eye
-      );
-      drawDynamicCable(
-        computeMouseCablePoints(mx, my, msStow[2]),
-        SPEC.keyboard_mouse_cables.open.Ref_Kablo_Fare.bend_r,
-        meshes.cablePeriphSeg, meshes.cablePeriphJoint, proj, view, eye
-      );
-
-      // 106 cm Ref_MIDI_Keyboard sliding smoothly Y=28..310 (subtle +6 mm hop over compact hinge zone)
-      const mdStow = SPEC.equipment.midi_keyboard.stow_pos;
-      const mdOpen = SPEC.equipment.midi_keyboard.open_pos;
-      const mu = ease(state.midiU);
-      const mdY = mdStow[1] + (mdOpen[1] - mdStow[1]) * mu;
-      const mdZ = mdStow[2] + 6.0 * Math.sin(mu * Math.PI);
-      drawItem(meshes.midiKeyboard, mat4Translate(mdStow[0], mdY, mdZ), proj, view, eye, true, 1.0);
-    }
-
-    // 4. If X-Ray mode is ON, draw translucent ghost wood pass AFTER opaque hardware & equipment
-    if (xrayMode) {
-      gl.depthMask(false);
-      for (const [mesh, mat] of woodItems) {
-        drawItem(mesh, mat, proj, view, eye, true, 0.24);
-      }
-      gl.depthMask(true);
-    }
+    const mdStow = SPEC.equipment.midi_keyboard.stow_pos, mdOpen = SPEC.equipment.midi_keyboard.open_pos;
+    const mu = ease(midiU);
+    drawItem(meshes.midiKeyboard, mat4Translate(mdStow[0], mdStow[1] + (mdOpen[1] - mdStow[1]) * mu, mdStow[2] + 6.0 * Math.sin(mu * Math.PI)), proj, view, eye, true, 1.0);
 
     gl.bindVertexArray(null);
     requestAnimationFrame(frame);
   }
 
-  applyMasterT(0.0);
   requestAnimationFrame(frame);
 })();
 </script>
